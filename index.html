@@ -786,7 +786,8 @@ function reburnInfo(note){
   return { idx:-1, s9:false, s10:false, line:"" };
 }
 function hasPassed(note){ const ls = noteLines(note); return ls.indexOf(PASS_R) >= 0 || ls.indexOf(PASS_D) >= 0; }
-function hasPolA(note){ const rb = reburnInfo(note); return rb.idx >= 0 && rb.line.indexOf(", Polarity A") >= 0; }
+function hasPolA(note){ const rb = reburnInfo(note); if (rb.idx >= 0 && rb.line.indexOf(", Polarity A") >= 0) return true;
+  return noteLines(note).some(function(l){ return l.indexOf("Polarity A") === 0; }); }
 function hasPolU(note){ return noteLines(note).some(function(l){ return l.indexOf("Polarity Unknown") === 0; }); }
 function ribbonNum(p){ const m = String(p.ribbon).match(/(\d+)/); return m ? m[1] : ""; }
 function statusOf(p){
@@ -825,6 +826,11 @@ function buildReburnLine(p, s9, s10, polA, existingLine){
   }
   return "Need reburn in " + sites + rest + (polA ? ", Polarity A" : "");
 }
+function buildPolALine(p){
+  const d = DERIVE[p.cableId];
+  if (d && d.color) return "Polarity A — " + d.color + " " + enclosureOf(p) + ", Tray " + d.tray + ", Ribbon " + ribbonNum(p);
+  return "Polarity A — " + enclosureOf(p) + ", Ribbon " + ribbonNum(p);
+}
 function buildPolULine(p){
   const d = DERIVE[p.cableId];
   if (d && d.color) return "Polarity Unknown — " + d.color + " " + enclosureOf(p) + ", Tray " + d.tray + ", Ribbon " + ribbonNum(p);
@@ -843,22 +849,31 @@ function toggleReburn(id, side){
   const rb = reburnInfo(getNote(p));
   let s9 = rb.s9, s10 = rb.s10;
   if (side === 9) s9 = !s9; else s10 = !s10;
-  const polA = hasPolA(getNote(p)) && s9;
-  if (!s9 && !s10){ if (rb.idx >= 0) ls.splice(rb.idx, 1); }
-  else if (rb.idx >= 0) ls[rb.idx] = buildReburnLine(p, s9, s10, polA, rb.line);
-  else ls.unshift(buildReburnLine(p, s9, s10, false, null));
+  const polA = hasPolA(getNote(p));
+  const soloIdx = ls.findIndex(function(l){ return l.indexOf("Polarity A") === 0; });
+  if (soloIdx >= 0) ls.splice(soloIdx, 1);
+  const rb2 = reburnInfo(ls.join("\n"));
+  if (!s9 && !s10){
+    if (rb2.idx >= 0) ls.splice(rb2.idx, 1);
+    if (polA) ls.unshift(buildPolALine(p));
+  }
+  else if (rb2.idx >= 0) ls[rb2.idx] = buildReburnLine(p, s9, s10, polA, rb2.line);
+  else ls.unshift(buildReburnLine(p, s9, s10, polA, null));
   setNote(id, ls.join("\n")); render();
 }
 function togglePolA(id){
   const p = byId[id]; let ls = noteLines(getNote(p));
   if (hasPolA(getNote(p))){
     const rb = reburnInfo(getNote(p));
-    ls[rb.idx] = ls[rb.idx].split(", Polarity A").join("");
+    if (rb.idx >= 0 && rb.line.indexOf(", Polarity A") >= 0)
+      ls[rb.idx] = ls[rb.idx].split(", Polarity A").join("");
+    else
+      ls = ls.filter(function(l){ return l.indexOf("Polarity A") !== 0; });
   } else {
     ls = ls.filter(function(l){ return l.indexOf("Polarity Unknown") !== 0; });
     const rb = reburnInfo(ls.join("\n"));
-    if (rb.idx >= 0) ls[rb.idx] = buildReburnLine(p, true, rb.s10, true, rb.line);
-    else ls.unshift(buildReburnLine(p, true, false, true, null));
+    if (rb.idx >= 0) ls[rb.idx] = buildReburnLine(p, rb.s9, rb.s10, true, rb.line);
+    else ls.unshift(buildPolALine(p));
   }
   setNote(id, ls.join("\n")); render();
 }
@@ -868,6 +883,7 @@ function togglePolU(id){
     ls = ls.filter(function(l){ return l.indexOf("Polarity Unknown") !== 0; });
   } else {
     ls = ls.map(function(l){ return l.split(", Polarity A").join(""); });
+    ls = ls.filter(function(l){ return l.indexOf("Polarity A") !== 0; });
     const rb = reburnInfo(ls.join("\n"));
     if (rb.idx >= 0) ls.splice(rb.idx + 1, 0, buildPolULine(p));
     else ls.unshift(buildPolULine(p));
