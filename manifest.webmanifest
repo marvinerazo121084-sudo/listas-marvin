@@ -1,0 +1,10 @@
+{
+  "name": "Listas de trabajo \u2014 Offline",
+  "short_name": "Listas",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1420",
+  "theme_color": "#0f1420",
+  "icons": []
+}

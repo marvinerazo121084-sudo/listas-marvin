@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Work Lists — Fiber Connections</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f1ea;
+    --surface: #fffdf8;
+    --text: #16202a;
+    --dim: #5c6670;
+    --border: #ddd5c4;
+    --accent: #b45309;
+    --green: #16a34a;
+    --red: #dc2626;
+    --amber: #f59e0b;
+    --blue: #0284c7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10161c;
+      --surface: #1a232c;
+      --text: #f2ede3;
+      --dim: #9aa5ae;
+      --border: #33404b;
+      --accent: #f59e0b;
+    }
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+  button, select, input, textarea { font: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 52rem; margin: 0 auto; padding: 0 1rem; }
+
+  /* ---------- Brand band (logo placeholder) ---------- */
+  .brand-band {
+    background: #000;
+    padding: .65rem 1rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .brand-name {
+    color: #fff; font-weight: 800; font-size: 20px; letter-spacing: .03em;
+    line-height: 1.1;
+  }
+  .brand-logo { height: 46px; width: auto; display: block; }
+  .brand-sub { color: #d4d4d8; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* ---------- Top bar ---------- */
+  header.top {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  header.top .inner { padding-top: .6rem; padding-bottom: .6rem; }
+  .head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
+  .user-line { font-size: 12px; color: var(--dim); margin: 0; }
+  .link-btn { background: none; border: none; padding: 0; color: var(--accent); font-weight: 600; font-size: 12px; min-height: 1.5rem; }
+  .link-btn:hover { text-decoration: underline; }
+
+  .pill { flex-shrink: 0; border-radius: 9999px; padding: .5rem .75rem; font-size: 12px; font-weight: 600; background: #e4e4e7; color: #3f3f46; }
+  .pill.ok { background: var(--green); color: #fff; }
+  .pill.pending { background: var(--amber); color: #fff; }
+  .pill.off { background: #52525b; color: #fff; }
+  @media (prefers-color-scheme: dark) { .pill { background: #3f3f46; color: #f4f4f5; } }
+
+  .tabs { display: flex; gap: .5rem; margin-top: .6rem; }
+  .tab {
+    min-height: 40px; padding: 0 1rem; border-radius: .5rem;
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    font-size: 14px; font-weight: 700;
+  }
+  .tab.on { background: var(--accent); color: #fff; border-color: transparent; }
+  @media (prefers-color-scheme: dark) { .tab.on { color: #18181b; } }
+
+  /* ---------- Controls ---------- */
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .controls input[type="date"], .controls select {
+    min-height: 44px; border-radius: .5rem; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); padding: 0 .6rem; font-size: 14px; font-weight: 600;
+    box-sizing: border-box;
+  }
+  .controls input[type="date"] { flex: 0 1 auto; }
+  .controls select { flex: 1 1 10rem; }
+  .counts { font-size: 13px; color: var(--dim); margin: .5rem 0 0; }
+
+  .report-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; align-items: center; }
+  .btn-report, .btn-final {
+    min-height: 44px; padding: 0 1rem; border-radius: .5rem; border: none;
+    font-size: 14px; font-weight: 700; background: var(--accent); color: #fff;
+  }
+  .btn-final { background: var(--green); }
+  .btn-final:disabled { background: #a1a1aa; cursor: not-allowed; }
+  @media (prefers-color-scheme: dark) { .btn-report { color: #18181b; } }
+  .medio-status { font-size: 13px; color: var(--dim); }
+  .btn-newday { background: none; border: none; color: var(--accent); font-size: 12px; font-weight: 600; }
+
+  .report-panel {
+    margin-top: .75rem; border: 1px solid var(--border); background: var(--surface);
+    border-radius: .75rem; padding: .75rem;
+  }
+  .report-panel h3 { margin: 0 0 .5rem; font-size: 15px; }
+  .report-panel textarea {
+    width: 100%; box-sizing: border-box; min-height: 12rem; border-radius: .5rem;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    padding: .6rem; font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .report-actions { display: flex; gap: .5rem; margin-top: .5rem; align-items: center; }
+  .copy-msg { font-size: 13px; color: var(--green); font-weight: 600; }
+
+  /* ---------- Port cards ---------- */
+  main { padding-bottom: 2.5rem; }
+  h2.ru-heading {
+    margin: 1.5rem 0 .5rem; background: var(--accent); color: #fff;
+    border-radius: .5rem; padding: .5rem .75rem;
+    font-size: 16px; font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) { h2.ru-heading { color: #18181b; } }
+  h2.ru-heading .n { font-weight: 400; opacity: .8; }
+  .cards { display: flex; flex-direction: column; gap: .75rem; }
+  article.card { border: 1px solid var(--border); background: var(--surface); border-radius: .75rem; padding: .75rem; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+  .card-port { font-size: 16px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .badge { border-radius: 9999px; padding: .25rem .5rem; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-pendiente { background: #e4e4e7; color: #27272a; }
+  .badge-reburn { background: var(--amber); color: #fff; }
+  .badge-passed { background: var(--green); color: #fff; }
+  .badge-pending_retest { background: var(--red); color: #fff; }
+  @media (prefers-color-scheme: dark) { .badge-pendiente { background: #3f3f46; color: #fafafa; } }
+  .card-meta { margin: .35rem 0 0; font-size: 12px; color: var(--dim); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .note-view {
+    margin-top: .6rem; border: 1px dashed var(--border); border-radius: .5rem;
+    padding: .5rem .6rem; font-size: 13px; white-space: pre-wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .note-view.empty { color: var(--dim); font-family: inherit; }
+  .btns { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+  .btns button {
+    min-height: 40px; flex: 1 1 30%; border-radius: .5rem; padding: 0 .5rem;
+    font-size: 13px; font-weight: 700; background: transparent; border: 1px solid var(--border); color: var(--text);
+  }
+  .btns button.on { background: var(--green); color: #fff; border-color: transparent; }
+  .btns button.on-red { background: var(--red); color: #fff; border-color: transparent; }
+  .btns button.on-amber { background: var(--amber); color: #fff; border-color: transparent; }
+  details.edit { margin-top: .6rem; }
+  details.edit summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--accent); }
+  textarea.note-edit {
+    width: 100%; box-sizing: border-box; margin-top: .4rem; min-height: 4.5rem;
+    border-radius: .5rem; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); padding: .5rem .6rem; font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .empty-msg { padding: 2.5rem 0; text-align: center; font-size: 14px; color: var(--dim); }
+  .err-msg { color: var(--red); font-size: 14px; }
+  .retry-btn { min-height: 40px; border-radius: .5rem; background: var(--accent); color: #fff; border: none; padding: 0 1rem; font-size: 14px; font-weight: 600; }
+
+  /* ---------- Login / panels ---------- */
+  .center-wrap { max-width: 26rem; margin: 0 auto; padding: 2.5rem 1rem; }
+  .panel { border: 1px solid var(--border); background: var(--surface); border-radius: .75rem; padding: 1rem; }
+  .panel h1 { font-size: 20px; margin: 0 0 .25rem; }
+  .panel h2 { font-size: 16px; margin: 0 0 .5rem; }
+  .panel .sub { font-size: 13px; color: var(--dim); margin: 0 0 1rem; }
+  .field { display: block; margin-top: .75rem; }
+  .field span { display: block; font-size: 13px; font-weight: 600; margin-bottom: .25rem; }
+  .field input {
+    width: 100%; box-sizing: border-box; min-height: 44px;
+    border: 1px solid var(--border); border-radius: .5rem;
+    background: var(--bg); color: var(--text); padding: 0 .75rem; font-size: 15px;
+  }
+  .primary-btn {
+    width: 100%; min-height: 44px; margin-top: 1rem; border: none; border-radius: .5rem;
+    background: var(--accent); color: #fff; font-size: 15px; font-weight: 700;
+  }
+  @media (prefers-color-scheme: dark) { .primary-btn { color: #18181b; } }
+  .form-error { margin: .75rem 0 0; font-size: 13px; color: var(--red); }
+
+  /* ---------- Admin panel ---------- */
+  .admin-section { margin-top: 1.25rem; }
+  .admin-user {
+    border: 1px solid var(--border); background: var(--surface);
+    border-radius: .75rem; padding: .9rem 1rem; margin-top: .75rem;
+  }
+  .admin-user h3 { margin: 0; font-size: 16px; }
+  .admin-user .au-email { font-size: 12px; color: var(--dim); margin: .1rem 0 0; }
+  .progress { height: 10px; border-radius: 9999px; background: #e4e4e7; overflow: hidden; margin-top: .6rem; }
+  .progress > div { height: 100%; background: var(--green); }
+  @media (prefers-color-scheme: dark) { .progress { background: #3f3f46; } }
+  .au-counts { font-size: 13px; margin-top: .5rem; }
+  .au-activity { font-size: 12px; color: var(--dim); margin-top: .25rem; }
+  .au-badges { margin-top: .4rem; display: flex; gap: .4rem; flex-wrap: wrap; }
+  .mini-badge { border-radius: 9999px; padding: .2rem .55rem; font-size: 11px; font-weight: 700; background: #e4e4e7; color: #27272a; }
+  .mini-badge.ok { background: var(--green); color: #fff; }
+  @media (prefers-color-scheme: dark) { .mini-badge { background: #3f3f46; color: #fafafa; } }
+  table.ru-table { width: 100%; border-collapse: collapse; margin-top: .6rem; font-size: 12px; }
+  table.ru-table th, table.ru-table td { text-align: right; padding: .3rem .4rem; border-bottom: 1px solid var(--border); }
+  table.ru-table th:first-child, table.ru-table td:first-child { text-align: left; }
+  table.ru-table th { color: var(--dim); font-weight: 600; }
+  .assign-form { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+  .assign-form input, .assign-form select {
+    min-height: 44px; border-radius: .5rem; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); padding: 0 .6rem; font-size: 14px; box-sizing: border-box;
+  }
+  .assign-form input { flex: 1 1 14rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+/* ============================================================
+   Work Lists v2 — Fiber Connections
+   Per-user marks (user_marks) + live admin panel.
+   The anon key is public by design: Row Level Security in
+   Supabase is what protects the data.
+   ============================================================ */
+const SUPABASE_URL = "https://zoojvdsqiivlroxsbira.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inpvb2p2ZHNxaWl2bHJveHNiaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MzQ1MzYsImV4cCI6MjExMjIxMDUzNn0.0nylvb7yxtDLJEScfn3gcGwFF1lLUePHjlXXWxKWOek";
+/* Invite / recovery link: read the hash BEFORE creating the client,
+   because Supabase consumes and clears it while processing the session. */
+const AUTH_LINK = (() => {
+  const out = { type: null, error: "" };
+  try {
+    const raw = String(window.location.hash || "").replace(/^#/, "");
+    if (!raw) return out;
+    const p = new URLSearchParams(raw);
+    const t = p.get("type");
+    if (t === "invite" || t === "recovery") out.type = t;
+    if (p.get("error") || p.get("error_code")) {
+      out.type = null;
+      out.error = "That link is no longer valid or has expired. Ask for a new invitation or reset your password again.";
+    }
+  } catch (e) { /* unreadable hash: ignore */ }
+  return out;
+})();
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ---------- Tray/enclosure derivation (same rules as the offline app) ----------
+   DERIVE is keyed by list project: cables listed here carry an explicit
+   tray color + tray pair; any other cable's reburn line uses the enclosure
+   derived from its own Cable ID plus the ribbon (no tray). */
+const DERIVE_BY_PROJECT = {
+  "64022": {"64022.RU30.1-B.1-21.15-B3-2":{"color":"Blue","tray":"3/4"},"64022.RU30.2-B.2-21.15-B3-3":{"color":"Blue","tray":"5/6"},"64022.RU30.3-B.3-21.15-B3-4":{"color":"Blue","tray":"7/8"},"64022.RU30.4-B.4-21.15-B3-5":{"color":"Blue","tray":"9/10"},"64022.RU33.1-B.1-21.15-B3-6":{"color":"Blue","tray":"11/12"},"64022.RU33.2-B.2-21.15-B3-7":{"color":"Orange","tray":"1/2"},"64022.RU33.3-B.3-21.15-B3-8":{"color":"Orange","tray":"3/4"},"64022.RU12.2-B.2-21.15-B2-8":{"color":"Orange","tray":"3/4"},"64022.RU12.3-B.3-21.15-B2-9":{"color":"Orange","tray":"5/6"},"64022.RU12.4-B4-21.15-B2-10":{"color":"Orange","tray":"7/8"},"64022.RU15.1-B1-21.15-B2-11":{"color":"Orange","tray":"9/10"},"64022.RU15.2-B2-21.15-B2-12":{"color":"Orange","tray":"11/12"},"64022.RU15.3-B3-21.15-B2-13":{"color":"Green","tray":"1/2"},"64022.RU15.4-B4-21.15-B2-14":{"color":"Green","tray":"3/4"},"64022.RU18.1-B1-21.15-B2-15":{"color":"Green","tray":"5/6"},"64022.RU18.2-B2-21.15-B2-16":{"color":"Green","tray":"7/8"},"64022.RU18.3-B3-21.15-B2-17":{"color":"Green","tray":"9/10"},"64022.RU21.1-B1-21.15-B2-18":{"color":"Green","tray":"11/12"},"64022.RU21.2-B2-21.15-B2-19":{"color":"Brown","tray":"1/2"},"64022.RU21.3-B3-21.15-B2-20":{"color":"Brown","tray":"3/4"},"64022.RU21.4-B4-21.15-B2-21":{"color":"Brown","tray":"5/6"},"64022.RU36.1-B.1-21.15-B3-9":{"color":"Orange","tray":"5/6"},"64022.RU36.2-B2-21.15-B3-10":{"color":"Orange","tray":"7/8"},"64022.RU36.3-B3-21.15-B3-11":{"color":"Orange","tray":"9/10"},"64022.RU36.4-B4-21.15-B3-12":{"color":"Orange","tray":"11/12"}},
+  "80022": {},
+  "79022": {"79022.RU12.1-A.1-21.17-A2-7":{"color":"Orange","tray":"1/2"},"79022.RU12.2-A.2-21.17-A2-8":{"color":"Orange","tray":"3/4"},"79022.RU12.3-A.3-21.17-A2-9":{"color":"Orange","tray":"5/6"},"79022.RU12.4-A4-21.17-A2-10":{"color":"Orange","tray":"7/8"},"79022.RU15.1-A1-21.17-A2-11":{"color":"Orange","tray":"9/10"},"79022.RU15.2-A2-21.17-A2-12":{"color":"Orange","tray":"11/12"},"79022.RU15.3-A3-21.17-A2-13":{"color":"Green","tray":"1/2"},"79022.RU15.4-A4-21.17-A2-14":{"color":"Green","tray":"3/4"},"79022.RU18.1-A1-21.17-A2-15":{"color":"Green","tray":"5/6"},"79022.RU18.2-A2-21.17-A2-16":{"color":"Green","tray":"7/8"},"79022.RU18.3-A3-21.17-A2-17":{"color":"Green","tray":"9/10"},"79022.RU21.1-A1-21.17-A2-18":{"color":"Green","tray":"11/12"},"79022.RU21.2-A2-21.17-A2-19":{"color":"Brown","tray":"1/2"},"79022.RU21.3-A3-21.17-A2-20":{"color":"Brown","tray":"3/4"},"79022.RU21.4-A4-21.17-A2-21":{"color":"Brown","tray":"5/6"}}
+};
+function deriveFor(list) { return (list && DERIVE_BY_PROJECT[list.project]) || {}; }
+function enclosureOf(entry) {
+  const all = String(entry.cable_id || "").match(/(\d+\.\d+)-([A-Z]\d+)/g) || [];
+  if (!all.length) return "dfw21.15_B3";
+  const m = all[all.length - 1].match(/(\d+\.\d+)-([A-Z]\d+)/);
+  return "dfw" + m[1] + "_" + m[2];
+}
+function ribbonNum(entry) { const m = String(entry.ribbon || "").match(/(\d+)/); return m ? m[1] : ""; }
+
+/* ---------- Note utilities (identical semantics to the offline app) ---------- */
+const PASS_R = "Reburned, retested and passed ✅";
+const PASS_D = "Deep cleaned, retested and passed ✅";
+function noteLines(note) { return note ? String(note).split("\n").filter((l) => l.length > 0) : []; }
+function reburnInfo(note) {
+  const ls = noteLines(note);
+  for (let i = 0; i < ls.length; i++) {
+    const m = ls[i].match(/^Need reburn in (DFW9 and DFW10|DFW9|DFW10)\b/);
+    if (m) return { idx: i, s9: m[1].indexOf("DFW9") >= 0, s10: m[1].indexOf("DFW10") >= 0, line: ls[i] };
+  }
+  return { idx: -1, s9: false, s10: false, line: "" };
+}
+function hasPassed(note) { const ls = noteLines(note); return ls.indexOf(PASS_R) >= 0 || ls.indexOf(PASS_D) >= 0; }
+function hasPolA(note) { const rb = reburnInfo(note); return rb.idx >= 0 && rb.line.indexOf(", Polarity A") >= 0; }
+function hasPolU(note) { return noteLines(note).some((l) => l.indexOf("Polarity Unknown") === 0); }
+function buildReburnLine(entry, derive, s9, s10, polA, existingLine) {
+  const sites = (s9 && s10) ? "DFW9 and DFW10" : (s9 ? "DFW9" : "DFW10");
+  let rest = "";
+  if (existingLine) {
+    const m = existingLine.match(/^Need reburn in (DFW9 and DFW10|DFW9|DFW10)([\s\S]*)$/);
+    if (m) rest = m[2].split(", Polarity A").join("");
+  }
+  if (!rest) {
+    const d = derive[entry.cable_id];
+    if (d && d.color) rest = " — " + d.color + " " + enclosureOf(entry) + ", Tray " + d.tray + ", Ribbon " + ribbonNum(entry);
+    else rest = " — " + enclosureOf(entry) + ", Ribbon " + ribbonNum(entry);
+  }
+  return "Need reburn in " + sites + rest + (polA ? ", Polarity A" : "");
+}
+function buildPolULine(entry, derive) {
+  const d = derive[entry.cable_id];
+  if (d && d.color) return "Polarity Unknown — " + d.color + " " + enclosureOf(entry) + ", Tray " + d.tray + ", Ribbon " + ribbonNum(entry);
+  return "Polarity Unknown — " + enclosureOf(entry) + ", Ribbon " + ribbonNum(entry);
+}
+const STATUS_LABEL = { pendiente: "Pending", reburn: "Reburn", passed: "Passed", pending_retest: "Pending retest" };
+function statusFromNote(note) {
+  if (hasPassed(note)) return "passed";
+  if (reburnInfo(note).idx >= 0) return "reburn";
+  return "pendiente";
+}
+
+/* ---------- Small helpers ---------- */
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+function fmtTime(iso) {
+  if (!iso) return "";
+  try { return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+}
+function fmtDateTime(iso) {
+  if (!iso) return "";
+  try { return new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+}
+function fmtDate(d) {
+  if (!d) return "No date";
+  try {
+    const dt = new Date(d + "T12:00:00");
+    return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  } catch (e) { return d; }
+}
+function todayStr() {
+  const n = new Date();
+  return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+}
+</script>
+<script>
+"use strict";
+/* ---------- State ---------- */
+let session = null;
+let myProfile = null;
+let myEmail = "";
+let view = "user";               // "user" | "admin"
+let myLists = [];                // list rows assigned to me
+let entriesByList = {};          // list_id -> [entry rows]
+let entryListMap = {};           // entry_id -> list_id
+let marks = {};                  // entry_id -> {status, comment, mid_delivered, final_delivered, updated_at}
+let deliveries = {};             // list_id -> {mid, midAt, final}
+let activeDate = "";
+let activeListId = null;
+let ruFilter = "ALL";
+let lastSync = null;
+let dataLoaded = false;
+let dataError = "";
+let booting = false;
+let authLinkMode = AUTH_LINK.type;    // "invite" | "recovery" | null
+let authLinkError = AUTH_LINK.error;
+let pwJustSet = false;
+let reportState = null;               // {title, text} shown in the report panel
+let adminData = null;                 // {lists, assignments, profiles, entries, marks}
+let adminListId = "ALL";
+let adminDate = "";                   // "" = all dates; else YYYY-MM-DD matched against list_date / change day
+let adminUser = "ALL";                // user_email filter or "ALL"
+let adminStatus = "ALL";              // passed | pending_retest | reburn | untouched | "ALL"
+let adminRu = "ALL";                  // RU label filter or "ALL"
+let adminSearch = "";                 // free text matched against the port label / comment
+let adminDirection = "ALL";            // "A to B" | "B to A" | "ALL" — direction filter for Ports + history
+let adminChannel = null;
+let adminDebounce = null;
+let flushing = false;
+
+const app = document.getElementById("app");
+function isAdmin() { return !!(myProfile && myProfile.role === "admin"); }
+function isOnline() { return navigator.onLine; }
+
+/* ---------- Offline cache + pending-changes queue ---------- */
+const CACHE_KEY = "worklists_v2_cache";
+const QUEUE_KEY = "worklists_v2_queue";
+let queue = [];
+try { queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || "[]"); if (!Array.isArray(queue)) queue = []; } catch (e) { queue = []; }
+function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {} }
+function saveCache() {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      email: myEmail, profile: myProfile, myLists, entriesByList, marks, deliveries, lastSync
+    }));
+  } catch (e) {}
+}
+function loadCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (!c || c.email !== myEmail) return false;
+    myProfile = c.profile || myProfile;
+    myLists = c.myLists || [];
+    entriesByList = c.entriesByList || {};
+    marks = c.marks || {};
+    deliveries = c.deliveries || {};
+    lastSync = c.lastSync || null;
+    rebuildEntryMap();
+    return true;
+  } catch (e) { return false; }
+}
+function rebuildEntryMap() {
+  entryListMap = {};
+  for (const lid of Object.keys(entriesByList))
+    for (const e of entriesByList[lid]) entryListMap[e.id] = lid;
+}
+
+/* ---------- Sync indicator + queue flush ---------- */
+function syncInfo() {
+  if (queue.length > 0) {
+    return isOnline()
+      ? { cls: "pending", txt: "Syncing… " + queue.length + " change" + (queue.length === 1 ? "" : "s") + " pending" }
+      : { cls: "off", txt: "Offline — " + queue.length + " change" + (queue.length === 1 ? "" : "s") + " pending" };
+  }
+  if (!isOnline()) return { cls: "off", txt: "Offline — changes save on this phone" };
+  return { cls: "ok", txt: "Online — Synced" + (lastSync ? " ✓ " + fmtTime(lastSync) : "") };
+}
+function paintSyncPill() {
+  const el = document.getElementById("syncPill");
+  if (!el) return;
+  const s = syncInfo();
+  el.className = "pill " + s.cls;
+  el.textContent = s.txt;
+}
+function markPayload(entryId) {
+  const m = marks[entryId] || { status: "pendiente", comment: "" };
+  const lid = entryListMap[entryId];
+  const d = (lid && deliveries[lid]) || { mid: false, final: false };
+  return {
+    entry_id: entryId,
+    user_id: session ? session.user.id : null,
+    user_email: myEmail.toLowerCase(),
+    status: m.status,
+    comment: m.comment || "",
+    mid_delivered: !!(m.mid_delivered || d.mid),
+    final_delivered: !!(m.final_delivered || d.final),
+    updated_at: new Date().toISOString()
+  };
+}
+function enqueueMark(entryId) {
+  const p = markPayload(entryId);
+  const i = queue.findIndex((q) => q.entry_id === entryId);
+  if (i >= 0) queue[i] = p; else queue.push(p);
+  saveQueue();
+  paintSyncPill();
+  flushQueue();
+}
+async function flushQueue() {
+  if (flushing || !isOnline() || !session || queue.length === 0) { paintSyncPill(); return; }
+  flushing = true;
+  while (queue.length > 0 && isOnline()) {
+    const item = queue[0];
+    const { data, error } = await sb.from("user_marks")
+      .upsert(item, { onConflict: "entry_id,user_email" })
+      .select().single();
+    if (error) break;   // stays queued; retried on the next change / reconnect
+    queue.shift();
+    if (marks[item.entry_id] && data) marks[item.entry_id].updated_at = data.updated_at;
+    lastSync = new Date().toISOString();
+  }
+  saveQueue();
+  flushing = false;
+  saveCache();
+  paintSyncPill();
+}
+window.addEventListener("online", () => { paintSyncPill(); flushQueue(); });
+window.addEventListener("offline", () => paintSyncPill());
+
+/* ---------- Data loading ---------- */
+async function loadFromServer() {
+  const { data: prof } = await sb.from("profiles").select("*").eq("id", session.user.id).maybeSingle();
+  if (prof) myProfile = prof;
+  if (!myProfile) myProfile = { email: myEmail, display_name: "", role: "tech" };
+  /* RLS already scopes assignments (own rows, or all for the admin);
+     filter by email here, case-insensitively, so a seed row stored with
+     the account's original capitalization still matches. */
+  const { data: asg, error: aErr } = await sb.from("assignments").select("*");
+  if (aErr) throw aErr;
+  const mine = (asg || []).filter((a) => (a.user_email || "").toLowerCase() === myEmail.toLowerCase());
+  const listIds = Array.from(new Set(mine.map((a) => a.list_id)));
+  let lists = [];
+  if (listIds.length) {
+    const { data, error } = await sb.from("lists").select("*")
+      .in("id", listIds).order("list_date", { ascending: false, nullsFirst: false });
+    if (error) throw error;
+    lists = data || [];
+  }
+  myLists = lists;
+  entriesByList = {};
+  if (listIds.length) {
+    const { data: ents, error } = await sb.from("entries").select("*")
+      .in("list_id", listIds).order("sort_order", { ascending: true }).limit(5000);
+    if (error) throw error;
+    for (const e of ents || []) (entriesByList[e.list_id] = entriesByList[e.list_id] || []).push(e);
+  }
+  rebuildEntryMap();
+  const { data: mks, error: mErr } = await sb.from("user_marks").select("*")
+    .eq("user_email", myEmail.toLowerCase()).limit(5000);
+  if (mErr) throw mErr;
+  marks = {};
+  for (const m of mks || []) {
+    marks[m.entry_id] = { status: m.status, comment: m.comment, mid_delivered: m.mid_delivered, final_delivered: m.final_delivered, updated_at: m.updated_at };
+  }
+  /* Queued local changes that have not uploaded yet win over the server copy. */
+  for (const q of queue) {
+    marks[q.entry_id] = { status: q.status, comment: q.comment, mid_delivered: q.mid_delivered, final_delivered: q.final_delivered, updated_at: q.updated_at };
+  }
+  deliveries = {};
+  for (const lid of Object.keys(entriesByList)) {
+    const d = { mid: false, midAt: "", final: false };
+    for (const e of entriesByList[lid]) {
+      const mk = marks[e.id];
+      if (mk) { if (mk.mid_delivered) d.mid = true; if (mk.final_delivered) d.final = true; }
+    }
+    deliveries[lid] = d;
+  }
+  lastSync = new Date().toISOString();
+  dataLoaded = true; dataError = "";
+  saveCache();
+}
+function pickDefaultList() {
+  if (activeListId && myLists.some((l) => l.id === activeListId)) return;
+  if (!myLists.length) { activeDate = todayStr(); activeListId = null; return; }
+  const t = todayStr();
+  const pick = myLists.filter((l) => l.list_date === t)[0] || myLists[0];
+  activeDate = pick.list_date || t;
+  activeListId = pick.id;
+}
+async function bootData() {
+  if (!session || booting) return;
+  booting = true;
+  myEmail = session.user.email || "";
+  const hadCache = loadCache();
+  if (hadCache) { dataLoaded = true; pickDefaultList(); renderRoot(); }
+  if (isOnline()) {
+    try { await loadFromServer(); }
+    catch (e) {
+      dataError = hadCache
+        ? "Could not refresh (" + e.message + "). Showing the last copy saved on this phone."
+        : "Could not load your lists: " + e.message;
+    }
+  } else if (!hadCache) {
+    dataError = "You are offline and this phone has no saved copy yet. Connect once to download your lists.";
+  }
+  pickDefaultList();
+  booting = false;
+  renderRoot();
+  flushQueue();
+}
+
+/* ---------- Marks: getters, toggles, reports ---------- */
+function getMark(entryId) { return marks[entryId] || { status: "pendiente", comment: "" }; }
+function activeList() { return myLists.find((l) => l.id === activeListId) || null; }
+function setMark(entryId, status, comment) {
+  const prev = marks[entryId] || {};
+  marks[entryId] = {
+    status, comment,
+    mid_delivered: !!prev.mid_delivered,
+    final_delivered: !!prev.final_delivered,
+    updated_at: new Date().toISOString()
+  };
+  enqueueMark(entryId);
+  saveCache();
+  renderCards();
+  updateCountsLine();
+}
+/* Pending retest is a status of its own in v2: it survives note edits and
+   other toggles until it is switched off, like the offline app's flag. */
+function nextStatus(entryId, note) {
+  return getMark(entryId).status === "pending_retest" ? "pending_retest" : statusFromNote(note);
+}
+function togglePassed(entry) {
+  const m = getMark(entry.id);
+  let ls = noteLines(m.comment);
+  if (hasPassed(m.comment)) ls = ls.filter((l) => l !== PASS_R && l !== PASS_D);
+  else ls.push(reburnInfo(m.comment).idx >= 0 ? PASS_R : PASS_D);
+  const c = ls.join("\n");
+  setMark(entry.id, nextStatus(entry.id, c), c);
+}
+function toggleReburn(entry, side) {
+  const derive = deriveFor(activeList());
+  const m = getMark(entry.id);
+  let ls = noteLines(m.comment);
+  const rb = reburnInfo(m.comment);
+  let s9 = rb.s9, s10 = rb.s10;
+  if (side === 9) s9 = !s9; else s10 = !s10;
+  const polA = hasPolA(m.comment) && s9;
+  if (!s9 && !s10) { if (rb.idx >= 0) ls.splice(rb.idx, 1); }
+  else if (rb.idx >= 0) ls[rb.idx] = buildReburnLine(entry, derive, s9, s10, polA, rb.line);
+  else ls.unshift(buildReburnLine(entry, derive, s9, s10, false, null));
+  const c = ls.join("\n");
+  setMark(entry.id, nextStatus(entry.id, c), c);
+}
+function togglePolA(entry) {
+  const derive = deriveFor(activeList());
+  const m = getMark(entry.id);
+  let ls = noteLines(m.comment);
+  if (hasPolA(m.comment)) {
+    const rb = reburnInfo(m.comment);
+    if (rb.idx >= 0) ls[rb.idx] = ls[rb.idx].split(", Polarity A").join("");
+  } else {
+    ls = ls.filter((l) => l.indexOf("Polarity Unknown") !== 0);
+    const rb = reburnInfo(ls.join("\n"));
+    if (rb.idx >= 0) ls[rb.idx] = buildReburnLine(entry, derive, true, rb.s10, true, rb.line);
+    else ls.unshift(buildReburnLine(entry, derive, true, false, true, null));
+  }
+  const c = ls.join("\n");
+  setMark(entry.id, nextStatus(entry.id, c), c);
+}
+function togglePolU(entry) {
+  const derive = deriveFor(activeList());
+  const m = getMark(entry.id);
+  let ls = noteLines(m.comment);
+  if (hasPolU(m.comment)) {
+    ls = ls.filter((l) => l.indexOf("Polarity Unknown") !== 0);
+  } else {
+    ls = ls.map((l) => l.split(", Polarity A").join(""));
+    const rb = reburnInfo(ls.join("\n"));
+    if (rb.idx >= 0) ls.splice(rb.idx + 1, 0, buildPolULine(entry, derive));
+    else ls.unshift(buildPolULine(entry, derive));
+  }
+  const c = ls.join("\n");
+  setMark(entry.id, nextStatus(entry.id, c), c);
+}
+function togglePRT(entry) {
+  const m = getMark(entry.id);
+  const status = m.status === "pending_retest" ? statusFromNote(m.comment) : "pending_retest";
+  setMark(entry.id, status, m.comment);
+}
+function saveManualNote(entry, text) {
+  const status = getMark(entry.id).status === "pending_retest" ? "pending_retest" : statusFromNote(text);
+  setMark(entry.id, status, text);
+}
+
+/* Report generator — same rules as the offline app: mid-shift omits ports
+   that were never worked; the final report lists them as "Pending ❌". */
+function buildReport(list, includePending) {
+  const ents = entriesByList[list.id] || [];
+  const out = [];
+  for (const e of ents) {
+    const m = getMark(e.id);
+    const n = (m.comment || "").trim();
+    const ru = String(e.rack_ru || "").replace(list.project + ".", "");
+    if (!n) {
+      if (includePending && m.status === "pendiente")
+        out.push(list.project + " " + ru + " " + e.port + " f" + e.failed_fibers + " HL\nPending ❌");
+      continue;
+    }
+    out.push(list.project + " " + ru + " " + e.port + " f" + e.failed_fibers + " HL\n" + n);
+  }
+  return out.join("\n\n");
+}
+function stampDelivery(listId) {
+  /* Delivery flags ride on the marks themselves; marks created later pick
+     the flags up from `deliveries` when they are saved. */
+  for (const e of entriesByList[listId] || []) if (marks[e.id]) enqueueMark(e.id);
+}
+function deliverReport(kind) {
+  const list = activeList();
+  if (!list) return;
+  const d = deliveries[list.id] || (deliveries[list.id] = { mid: false, midAt: "", final: false });
+  if (kind === "mid") {
+    reportState = { title: "Mid-Shift Report", text: buildReport(list, false) };
+    if (!d.mid) {
+      d.mid = true;
+      d.midAt = new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+      stampDelivery(list.id);
+    }
+  } else {
+    if (!d.mid) return;   // Final stays locked until mid-shift is delivered
+    reportState = { title: "Final Report — full day", text: buildReport(list, true) };
+    if (!d.final) { d.final = true; stampDelivery(list.id); }
+  }
+  saveCache();
+  renderUserView();
+}
+function resetDay() {
+  const list = activeList();
+  if (!list) return;
+  /* Local convenience only (same as the offline app): it re-locks this
+     phone's Final button for a fresh shift. Flags already uploaded stay
+     in the database. */
+  deliveries[list.id] = { mid: false, midAt: "", final: false };
+  reportState = null;
+  saveCache();
+  renderUserView();
+}
+</script>
+<script>
+"use strict";
+/* ---------- Brand band ---------- */
+function brandBandHTML() {
+  return '<div class="brand-band">' +
+    '<img class="brand-logo" alt="Fiber Connections" src="data:image/jpeg;base64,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KACiiigApaSigAooooAWkoooAKKKKACiiigAooooAKKKKAFpKKKAFxSUuaSgApaSigAooooAKKKKACiiigAooooAWkoooAKWkooAdmpoHCsKhBpynmri7aiaue8fAP4n6L4CmuxqlqZUuEABHO0jvg1w/wAT/E1j4j8S3t/Y26wQzSFlQdq4VLp4/ummvMz8k5r0XjU4OKWr0+48+OCftedvQmWcryDinPeOy8sfzqoTnvQTXH7VpWOz2a3Y523HNMJpCeKSsmzRIKQ0UlSxhRRRSAKKKKACiiigAooooAKKKKACiiigBaSiigAooooAKKKWgBKKKKACiiigAooooAKKKKACiiigAooooAKKKKACilpKACiiigAopaSgAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACilpKACiiigAooooAKKKKACiiigAooooAKKWkoAKKKKAFpabS0wFzRmkzRQmAuaXNNoJouAtIaM0UXASiiikAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFLQAlFFFAC0lLSUAFKaSigAooooAKKKKACiiigAooooAKKKKACiiigAopaKAAc0lFFABRRRQAUUUUAKKDSUtABSUUtACUUtFACUUUUAFFFFABRRRQAUUtJQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRS0lABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUtACUtJRQAtJRRQAUtJRQAtJS0lABRRRQAUUUUAFFFFAC0lFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAtJRRQAUUUUAFFFFAC0lFFABRRRQAUtJRQAUUUUAFFFFABRRRQAUtJS0AJRRRQAtJRRQAUUUUAFFFFABRRRQAUUUtACUUUUAFFFFAC0lFFABS0lFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFLQAlFFFABS0lFABRRRQAUUUUAFFFFABRRRQAUUUUAFFFFABRRRQAUtJRQAUUUUAFFFFABRRRQAUUUUAFFFLmgBKKKKACiiigAooooAKKWkoAKXFJRQAopKWkoAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigBTSUUUAFFFFABRRRQAUUUUAFL2oooASiiigAooooAKKKKACiiigBRQaKKAEooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAUd6BRRQAGkoooAUUGiigYGkoooEf//Z">' +
+    '<span class="brand-sub">Work Lists</span></div>';
+}
+
+/* ---------- Login view ---------- */
+function renderLogin(errorMsg) {
+  app.innerHTML = brandBandHTML() +
+    '<div class="center-wrap"><div class="panel">' +
+      "<h1>Work Lists</h1>" +
+      '<p class="sub">Private access. Sign in with your email and password.</p>' +
+      '<form id="loginForm">' +
+        '<label class="field"><span>Email</span>' +
+          '<input type="email" name="email" autocomplete="username" required placeholder="you@example.com"></label>' +
+        '<label class="field"><span>Password</span>' +
+          '<input type="password" name="password" autocomplete="current-password" required placeholder="Password"></label>' +
+        (errorMsg ? '<p class="form-error">' + esc(errorMsg) + "</p>" : "") +
+        '<button type="submit" class="primary-btn">Sign in</button>' +
+      "</form>" +
+      '<p style="margin:.9rem 0 0"><button type="button" class="link-btn" id="forgotLink" style="font-size:13px">Forgot your password?</button></p>' +
+      '<div id="forgotBox" style="display:none">' +
+        '<form id="forgotForm">' +
+          '<label class="field"><span>Email to reset it</span>' +
+            '<input type="email" name="reset_email" autocomplete="email" required placeholder="you@example.com"></label>' +
+          '<p class="form-error" id="forgotError" style="display:none"></p>' +
+          '<p class="sub" id="forgotOk" style="display:none;margin:.75rem 0 0">I sent you an email to reset it.</p>' +
+          '<button type="submit" class="primary-btn">Send email</button>' +
+        "</form>" +
+      "</div>" +
+    "</div></div>";
+  document.getElementById("loginForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const email = String(fd.get("email") || "").trim();
+    const password = String(fd.get("password") || "");
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) renderLogin("Could not sign in: " + error.message);
+    /* On success, onAuthStateChange switches the view. */
+  });
+  document.getElementById("forgotLink").addEventListener("click", () => {
+    const box = document.getElementById("forgotBox");
+    const show = box.style.display === "none";
+    box.style.display = show ? "block" : "none";
+    if (show) {
+      const loginEmail = document.querySelector('#loginForm input[name="email"]');
+      const resetEmail = document.querySelector('#forgotForm input[name="reset_email"]');
+      if (loginEmail && resetEmail && loginEmail.value) resetEmail.value = loginEmail.value;
+    }
+  });
+  document.getElementById("forgotForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const email = String(fd.get("reset_email") || "").trim();
+    const errEl = document.getElementById("forgotError");
+    const okEl = document.getElementById("forgotOk");
+    errEl.style.display = "none"; okEl.style.display = "none";
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.href.split("#")[0]
+    });
+    if (error) { errEl.textContent = "Could not send it: " + error.message; errEl.style.display = "block"; return; }
+    okEl.style.display = "block";
+  });
+}
+
+/* ---------- Set-password view (invite / recovery links) ---------- */
+function renderSetPassword(errorMsg) {
+  const isInvite = authLinkMode === "invite";
+  app.innerHTML = brandBandHTML() +
+    '<div class="center-wrap"><div class="panel">' +
+      "<h1>" + (isInvite ? "Welcome" : "Reset password") + "</h1>" +
+      '<p class="sub">Create your password to open the work lists.</p>' +
+      '<form id="setPwForm">' +
+        '<label class="field"><span>New password</span>' +
+          '<input type="password" name="pw1" autocomplete="new-password" required placeholder="New password"></label>' +
+        '<label class="field"><span>Repeat the password</span>' +
+          '<input type="password" name="pw2" autocomplete="new-password" required placeholder="Repeat the password"></label>' +
+        (errorMsg ? '<p class="form-error">' + esc(errorMsg) + "</p>" : "") +
+        '<button type="submit" class="primary-btn">Save password</button>' +
+      "</form>" +
+    "</div></div>";
+  document.getElementById("setPwForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const pw1 = String(fd.get("pw1") || "");
+    const pw2 = String(fd.get("pw2") || "");
+    if (pw1.length < 6) { renderSetPassword("The password must be at least 6 characters long."); return; }
+    if (pw1 !== pw2) { renderSetPassword("The passwords do not match."); return; }
+    const { error } = await sb.auth.updateUser({ password: pw1 });
+    if (error) { renderSetPassword("Could not save it: " + error.message); return; }
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    authLinkMode = null;
+    pwJustSet = true;
+    renderRoot();
+  });
+}
+function renderPasswordDone() {
+  app.innerHTML = brandBandHTML() +
+    '<div class="center-wrap"><div class="panel">' +
+      "<h1>Password created</h1>" +
+      '<p class="sub">Your password is set. You can sign in now.</p>' +
+      '<button type="button" class="primary-btn" id="pwDoneBtn">Continue</button>' +
+    "</div></div>";
+  document.getElementById("pwDoneBtn").addEventListener("click", () => {
+    pwJustSet = false;
+    renderRoot();
+  });
+}
+
+/* ---------- App shell ---------- */
+function renderShell() {
+  app.innerHTML = brandBandHTML() +
+    '<header class="top"><div class="wrap inner">' +
+      '<div class="head-row"><div>' +
+        '<p class="user-line">' + esc(myEmail) + (isAdmin() ? " · Admin" : "") + "</p>" +
+        '<button class="link-btn" data-action="signout">Sign out</button>' +
+      "</div>" +
+      '<div id="syncPill"></div></div>' +
+      '<div class="tabs">' +
+        '<button class="tab' + (view === "user" ? " on" : "") + '" data-action="tab-user">My Lists</button>' +
+        (isAdmin() ? '<button class="tab' + (view === "admin" ? " on" : "") + '" data-action="tab-admin">Admin Panel</button>' : "") +
+      "</div>" +
+    "</div></header>" +
+    '<div id="viewRoot"></div>';
+  paintSyncPill();
+  if (view === "admin" && isAdmin()) renderAdminView();
+  else renderUserView();
+}
+
+/* ---------- User view ---------- */
+function listsForDate(d) { return myLists.filter((l) => l.list_date === d); }
+function renderUserView() {
+  const root = document.getElementById("viewRoot");
+  if (!root) return;
+  if (!activeDate) activeDate = todayStr();
+  if (!dataLoaded && !myLists.length) {
+    if (dataError) {
+      root.innerHTML = '<main class="wrap"><p class="err-msg">' + esc(dataError) + "</p>" +
+        '<button class="retry-btn" data-action="lists-retry">Retry</button></main>';
+    } else {
+      root.innerHTML = '<main class="wrap"><p class="empty-msg">Loading your lists…</p></main>';
+    }
+    return;
+  }
+  const todays = listsForDate(activeDate);
+  let html = '<main class="wrap">';
+  html += '<div class="controls">' +
+    '<label><span class="sr-only">List date</span><input type="date" id="datePick" value="' + esc(activeDate) + '"></label>';
+  if (todays.length > 1) {
+    html += '<label style="flex:1"><span class="sr-only">List</span><select id="listPick" style="width:100%">' +
+      todays.map((l) => '<option value="' + esc(l.id) + '"' + (l.id === activeListId ? " selected" : "") + ">" + esc(l.name) + "</option>").join("") +
+      "</select></label>";
+  }
+  html += "</div>";
+  if (dataError) html += '<p class="err-msg">' + esc(dataError) + "</p>";
+  if (!todays.length) {
+    root.innerHTML = html + '<p class="empty-msg">No list for this date</p></main>';
+    bindUserControls();
+    return;
+  }
+  const list = todays.find((l) => l.id === activeListId) || todays[0];
+  activeListId = list.id;
+  const ents = entriesByList[list.id] || [];
+  const rus = [];
+  for (const e of ents) {
+    const r = String(e.rack_ru || "").replace(list.project + ".", "");
+    if (rus.indexOf(r) < 0) rus.push(r);
+  }
+  html += '<div class="controls"><label style="flex:1"><span class="sr-only">Show only one RU</span>' +
+    '<select id="ruSelect" style="width:100%">' +
+    '<option value="ALL">All RUs</option>' +
+    rus.map((r) => '<option value="' + esc(r) + '"' + (ruFilter === r ? " selected" : "") + ">" + esc(r) + "</option>").join("") +
+    "</select></label></div>";
+  html += '<p class="counts" id="countsLine"></p>';
+  const d = deliveries[list.id] || { mid: false, midAt: "", final: false };
+  html += '<div class="report-bar">' +
+    '<button class="btn-report" data-action="report-mid">Mid-Shift Report</button>' +
+    '<button class="btn-final" data-action="report-final"' + (d.mid ? "" : " disabled") + ">Final Report</button>" +
+    '<span class="medio-status">' + (d.mid
+      ? "Mid-shift: <b>DELIVERED</b>" + (d.midAt ? " at " + esc(d.midAt) : "") + " — Final Report unlocked"
+      : "Mid-shift: not delivered yet — the Final Report is locked") + "</span>" +
+    '<button class="btn-newday" data-action="new-day">Start new day</button>' +
+    "</div>";
+  if (reportState) {
+    html += '<div class="report-panel" id="reportPanel"><h3>' + esc(reportState.title) + "</h3>" +
+      '<textarea id="reportText" readonly>' + esc(reportState.text) + "</textarea>" +
+      '<div class="report-actions"><button class="retry-btn" data-action="copy-report">Copy</button>' +
+      '<button class="link-btn" data-action="close-report">Close</button>' +
+      '<span class="copy-msg" id="copyMsg"></span></div></div>';
+  }
+  html += '<div id="cardsRoot"></div></main>';
+  root.innerHTML = html;
+  bindUserControls();
+  renderCards();
+  updateCountsLine();
+}
+function bindUserControls() {
+  const dp = document.getElementById("datePick");
+  if (dp) dp.addEventListener("change", () => {
+    activeDate = dp.value;
+    const found = listsForDate(activeDate);
+    activeListId = found.length ? found[0].id : null;
+    ruFilter = "ALL";
+    reportState = null;
+    renderUserView();
+  });
+  const lp = document.getElementById("listPick");
+  if (lp) lp.addEventListener("change", () => {
+    activeListId = lp.value;
+    ruFilter = "ALL";
+    reportState = null;
+    renderUserView();
+  });
+  const rs = document.getElementById("ruSelect");
+  if (rs) rs.addEventListener("change", () => {
+    ruFilter = rs.value;
+    renderCards();
+    updateCountsLine();
+  });
+}
+function renderCards() {
+  const root = document.getElementById("cardsRoot");
+  if (!root) return;
+  const list = activeList();
+  if (!list) { root.innerHTML = ""; return; }
+  const ents = entriesByList[list.id] || [];
+  if (!ents.length) { root.innerHTML = '<p class="empty-msg">This list has no ports yet.</p>'; return; }
+  const groups = {};
+  for (const e of ents) (groups[e.rack_ru] = groups[e.rack_ru] || []).push(e);
+  let html = "";
+  for (const k of Object.keys(groups).sort()) {
+    const ruShort = k.replace(list.project + ".", "");
+    if (ruFilter !== "ALL" && ruFilter !== ruShort) continue;
+    html += "<section><h2 class=\"ru-heading\">" + esc(list.project) + " · " + esc(ruShort) +
+      ' <span class="n">(' + groups[k].length + ")</span></h2>" +
+      '<div class="cards">' + groups[k].map((e) => cardHTML(e)).join("") + "</div></section>";
+  }
+  root.innerHTML = html || '<p class="empty-msg">No ports in this RU.</p>';
+}
+function cardHTML(e) {
+  const m = getMark(e.id);
+  const note = m.comment || "";
+  const st = m.status;
+  const rb = reburnInfo(note);
+  const polA = hasPolA(note), polU = hasPolU(note);
+  const psd = hasPassed(note), prt = st === "pending_retest";
+  return '<article class="card">' +
+    '<div class="card-head"><span class="card-port">' + esc(e.port) + "</span>" +
+    '<span class="badge badge-' + st + '">' + (STATUS_LABEL[st] || st) + "</span></div>" +
+    '<p class="card-meta"><b>Cable:</b> ' + esc(e.cable_id) + "<br>" +
+    "<b>Fault:</b> " + esc(e.failure_type) + " · <b>Fibers:</b> f" + esc(e.failed_fibers) + " HL<br>" +
+    "<b>Polarity:</b> " + esc(e.polarity) + " · <b>" + esc(e.ribbon) + "</b><br>" +
+    "<b>1310:</b> " + esc(e.wl1310) + " · <b>1550:</b> " + esc(e.wl1550) +
+    " · <b>PDF:</b> p. " + esc(e.pdf_pages) + " · <b>Report:</b> " + esc(e.pdf_report) + "</p>" +
+    '<div class="note-view' + (note ? "" : " empty") + '">' + (note ? esc(note) : "No note") + "</div>" +
+    '<div class="btns">' +
+    '<button data-act="passed" data-id="' + e.id + '" class="' + (psd ? "on" : "") + '">Passed</button>' +
+    '<button data-act="prt" data-id="' + e.id + '" class="' + (prt ? "on-amber" : "") + '">Pending retest</button>' +
+    '<button data-act="reb9" data-id="' + e.id + '" class="' + (rb.s9 ? "on-red" : "") + '">Reburn DFW9</button>' +
+    '<button data-act="reb10" data-id="' + e.id + '" class="' + (rb.s10 ? "on-red" : "") + '">Reburn DFW10</button>' +
+    '<button data-act="pola" data-id="' + e.id + '" class="' + (polA ? "on" : "") + '">Polarity A</button>' +
+    '<button data-act="polu" data-id="' + e.id + '" class="' + (polU ? "on-amber" : "") + '">Polarity Unknown</button>' +
+    "</div>" +
+    '<details class="edit"><summary>Edit note manually</summary>' +
+    '<textarea class="note-edit" data-note-id="' + e.id + '" placeholder="Type the note…">' + esc(note) + "</textarea></details>" +
+    "</article>";
+}
+function updateCountsLine() {
+  const el = document.getElementById("countsLine");
+  if (!el) return;
+  const list = activeList();
+  if (!list) { el.textContent = ""; return; }
+  const ents = entriesByList[list.id] || [];
+  let shown = ents;
+  if (ruFilter !== "ALL")
+    shown = ents.filter((e) => String(e.rack_ru || "").replace(list.project + ".", "") === ruFilter);
+  el.textContent = "Showing " + shown.length + " of " + ents.length + " ports";
+}
+</script>
+<script>
+"use strict";
+/* ---------- Admin panel (live) ---------- */
+function dayOf(ts) { const d = new Date(ts); if (isNaN(d)) return ""; const m = String(d.getMonth() + 1).padStart(2, "0"); const dd = String(d.getDate()).padStart(2, "0"); return d.getFullYear() + "-" + m + "-" + dd; }
+async function loadAdminData() {
+  const [listsR, asgR, profR, entR, marksR, histR] = await Promise.all([
+    sb.from("lists").select("*").order("list_date", { ascending: false, nullsFirst: false }),
+    sb.from("assignments").select("*"),
+    sb.from("profiles").select("*"),
+    sb.from("entries").select("id, list_id, rack_ru, port, direction").limit(10000),
+    sb.from("user_marks").select("entry_id, user_email, status, comment, updated_at, mid_delivered, final_delivered").limit(10000),
+    sb.from("mark_history").select("*").order("changed_at", { ascending: false }).limit(500)
+  ]);
+  if (listsR.error) throw listsR.error;
+  if (asgR.error) throw asgR.error;
+  if (entR.error) throw entR.error;
+  if (marksR.error) throw marksR.error;
+  adminData = {
+    lists: listsR.data || [],
+    assignments: asgR.data || [],
+    profiles: profR.data || [],
+    entries: entR.data || [],
+    marks: marksR.data || [],
+    history: histR.error ? [] : (histR.data || [])
+  };
+}
+function adminStats(list) {
+  const ents = adminData.entries.filter((e) => e.list_id === list.id);
+  const entryIds = new Set(ents.map((e) => e.id));
+  const asg = adminData.assignments.filter((a) => a.list_id === list.id);
+  return asg.map((a) => {
+    const email = (a.user_email || "").toLowerCase();
+    const prof = adminData.profiles.find((p) => (p.email || "").toLowerCase() === email);
+    const markByEntry = {};
+    let last = null, mid = false, fin = false;
+    for (const mk of adminData.marks) {
+      if ((mk.user_email || "").toLowerCase() !== email || !entryIds.has(mk.entry_id)) continue;
+      markByEntry[mk.entry_id] = mk;
+      if (!last || mk.updated_at > last) last = mk.updated_at;
+      if (mk.mid_delivered) mid = true;
+      if (mk.final_delivered) fin = true;
+    }
+    const counts = { passed: 0, retest: 0, reburn: 0, untouched: 0 };
+    const byRu = {};
+    for (const e of ents) {
+      const ru = String(e.rack_ru || "").replace(list.project + ".", "");
+      if (!byRu[ru]) byRu[ru] = { passed: 0, retest: 0, reburn: 0, untouched: 0, total: 0 };
+      byRu[ru].total++;
+      const st = markByEntry[e.id] ? markByEntry[e.id].status : "pendiente";
+      if (st === "passed") { counts.passed++; byRu[ru].passed++; }
+      else if (st === "pending_retest") { counts.retest++; byRu[ru].retest++; }
+      else if (st === "reburn") { counts.reburn++; byRu[ru].reburn++; }
+      else { counts.untouched++; byRu[ru].untouched++; }
+    }
+    const worked = counts.passed + counts.retest + counts.reburn;
+    return {
+      email: a.user_email,
+      name: prof ? (prof.display_name || "") : "",
+      total: ents.length, counts, byRu, last, mid, fin,
+      pct: ents.length ? Math.round((worked / ents.length) * 100) : 0
+    };
+  });
+}
+async function renderAdminView() {
+  const root = document.getElementById("viewRoot");
+  if (!root) return;
+  if (!adminData) {
+    root.innerHTML = '<main class="wrap"><p class="empty-msg">Loading the admin panel…</p></main>';
+    try { await loadAdminData(); }
+    catch (e) {
+      root.innerHTML = '<main class="wrap"><p class="err-msg">The panel could not load: ' + esc(e.message) + "</p>" +
+        '<button class="retry-btn" data-action="admin-retry">Retry</button></main>';
+      return;
+    }
+  }
+  subscribeAdminRealtime();
+  let lists = adminListId === "ALL" ? adminData.lists : adminData.lists.filter((l) => l.id === adminListId);
+  if (adminDate) lists = lists.filter((l) => l.list_date === adminDate);
+  let html = '<main class="wrap">';
+  html += '<div class="controls"><label style="flex:1"><span class="sr-only">List</span><select id="adminListPick" style="width:100%">' +
+    '<option value="ALL">All lists</option>' +
+    adminData.lists.map((l) => '<option value="' + esc(l.id) + '"' + (adminListId === l.id ? " selected" : "") + ">" + esc(l.name) + " — " + esc(fmtDate(l.list_date)) + "</option>").join("") +
+    "</select></label>" +
+    '<label><span class="sr-only">Date</span><input type="date" id="adminDatePick" value="' + esc(adminDate) + '"></label></div>';
+  const userOpts = Array.from(new Set(adminData.assignments.map((a) => (a.user_email || "").toLowerCase()))).sort();
+  const ruOpts = Array.from(new Set(adminData.entries.filter((e) => lists.some((l) => l.id === e.list_id)).map((e) => { const l = adminData.lists.find((x) => x.id === e.list_id); return String(e.rack_ru || "").replace((l ? l.project : "") + ".", ""); }))).sort();
+  html += '<div class="controls">' +
+    '<label style="flex:1"><span class="sr-only">User</span><select id="adminUserPick" style="width:100%"><option value="ALL">All users</option>' +
+    userOpts.map((u) => '<option value="' + esc(u) + '"' + (adminUser === u ? " selected" : "") + ">" + esc(u) + "</option>").join("") + "</select></label>" +
+    '<label style="flex:1"><span class="sr-only">Status</span><select id="adminStatusPick" style="width:100%">' +
+    [["ALL", "All statuses"], ["passed", "Passed"], ["pending_retest", "Pending retest"], ["reburn", "Reburn"], ["untouched", "Untouched"]].map((pair) => '<option value="' + pair[0] + '"' + (adminStatus === pair[0] ? " selected" : "") + ">" + pair[1] + "</option>").join("") + "</select></label>" +
+    '<label style="flex:1"><span class="sr-only">RU</span><select id="adminRuPick" style="width:100%"><option value="ALL">All RUs</option>' +
+    ruOpts.map((r) => '<option value="' + esc(r) + '"' + (adminRu === r ? " selected" : "") + ">" + esc(r) + "</option>").join("") + "</select></label>" +
+    '<label style="flex:1"><span class="sr-only">Direction</span><select id="adminDirectionPick" style="width:100%">' +
+    [["ALL", "All directions"], ["A to B", "A to B"], ["B to A", "B to A"]].map((pair) => '<option value="' + pair[0] + '"' + (adminDirection === pair[0] ? " selected" : "") + ">" + pair[1] + "</option>").join("") + "</select></label></div>";
+  html += '<div class="controls"><label style="flex:1"><span class="sr-only">Search ports</span><input type="search" id="adminSearch" placeholder="Search port or note (e.g. S1.K.A)" value="' + esc(adminSearch) + '" style="width:100%"></label></div>';
+  html += '<p class="counts">Live view — it refreshes on its own when a user syncs a change.</p>';
+  for (const list of lists) {
+    html += '<section class="admin-section"><h2 class="ru-heading">' + esc(list.name) +
+      ' <span class="n">' + esc(fmtDate(list.list_date)) + "</span></h2>";
+    const stats = adminStats(list);
+    if (!stats.length) html += '<p class="empty-msg">No users assigned to this list yet.</p>';
+    for (const s of stats) {
+      html += '<div class="admin-user"><h3>' + esc(s.name || s.email) + "</h3>" +
+        '<p class="au-email">' + esc(s.email) + "</p>" +
+        '<div class="progress"><div style="width:' + s.pct + '%"></div></div>' +
+        '<p class="au-counts"><b>' + s.pct + "% worked</b> · Passed " + s.counts.passed +
+        " · Pending retest " + s.counts.retest + " · Reburn " + s.counts.reburn +
+        " · Untouched " + s.counts.untouched + " of " + s.total + "</p>" +
+        '<p class="au-activity">Last activity: ' + (s.last ? esc(fmtDateTime(s.last)) : "Not synced yet") + "</p>" +
+        '<div class="au-badges">' +
+        '<span class="mini-badge' + (s.mid ? " ok" : "") + '">Mid-shift ' + (s.mid ? "delivered ✓" : "not delivered") + "</span>" +
+        '<span class="mini-badge' + (s.fin ? " ok" : "") + '">Final ' + (s.fin ? "delivered ✓" : "not delivered") + "</span>" +
+        "</div>" +
+        '<table class="ru-table"><thead><tr><th>RU</th><th>Passed</th><th>Pending retest</th><th>Reburn</th><th>Untouched</th><th>Total</th></tr></thead><tbody>' +
+        Object.keys(s.byRu).sort().map((ru) => {
+          const r = s.byRu[ru];
+          return "<tr><td>" + esc(ru) + "</td><td>" + r.passed + "</td><td>" + r.retest + "</td><td>" + r.reburn + "</td><td>" + r.untouched + "</td><td>" + r.total + "</td></tr>";
+        }).join("") +
+        "</tbody></table></div>";
+    }
+    html += "</section>";
+  }
+  const markOf = {};
+  for (const mk of adminData.marks) markOf[mk.entry_id + "|" + (mk.user_email || "").toLowerCase()] = mk;
+  const q = adminSearch.trim().toLowerCase();
+  const portRows = [];
+  for (const list of lists) {
+    const asg = adminData.assignments.filter((a) => a.list_id === list.id);
+    const ents = adminData.entries.filter((e) => e.list_id === list.id);
+    for (const a of asg) {
+      const em = (a.user_email || "").toLowerCase();
+      if (adminUser !== "ALL" && em !== adminUser) continue;
+      for (const e of ents) {
+        const ru = String(e.rack_ru || "").replace(list.project + ".", "");
+        if (adminRu !== "ALL" && ru !== adminRu) continue;
+        if (adminDirection !== "ALL" && (e.direction || "") !== adminDirection) continue;
+        const mk = markOf[e.id + "|" + em];
+        const st = mk ? mk.status : "untouched";
+        if (adminStatus !== "ALL" && st !== adminStatus) continue;
+        const label = list.project + " " + ru + " " + (e.port || "") + (e.direction ? " · " + e.direction : "");
+        if (q && !(label.toLowerCase().includes(q) || ((mk && mk.comment) || "").toLowerCase().includes(q))) continue;
+        portRows.push({ label, em, st, comment: mk ? (mk.comment || "") : "", when: mk ? mk.updated_at : "" });
+      }
+    }
+  }
+  html += '<section class="admin-section"><h2 class="ru-heading">Ports <span class="n">' + portRows.length + "</span></h2>";
+  if (!portRows.length) html += '<p class="empty-msg">No ports match these filters.</p>';
+  for (const r of portRows.slice(0, 300)) {
+    html += '<div class="admin-user"><p class="au-counts"><b>' + esc(r.label) + "</b> — " + esc(r.st) + "</p>" +
+      '<p class="au-activity">' + esc(r.em) + (r.when ? " · " + esc(fmtDateTime(r.when)) : "") + "</p>" +
+      (r.comment ? '<p class="au-email">' + esc(r.comment) + "</p>" : "") + "</div>";
+  }
+  if (portRows.length > 300) html += '<p class="counts">Showing the first 300 — narrow the filters to see more.</p>';
+  html += "</section>";
+  const hist = (adminData.history || []).filter((h) => {
+    const e = adminData.entries.find((x) => x.id === h.entry_id);
+    if (adminListId !== "ALL" && (!e || e.list_id !== adminListId)) return false;
+    if (adminDate && dayOf(h.changed_at) !== adminDate) return false;
+    if (adminUser !== "ALL" && (h.user_email || "").toLowerCase() !== adminUser) return false;
+    if (adminStatus !== "ALL" && h.new_status !== adminStatus) return false;
+    if (adminRu !== "ALL") {
+      if (!e) return false;
+      const lst2 = adminData.lists.find((l) => l.id === e.list_id);
+      const ru2 = lst2 ? String(e.rack_ru || "").replace(lst2.project + ".", "") : "";
+      if (ru2 !== adminRu) return false;
+    }
+    if (adminDirection !== "ALL" && (!e || (e.direction || "") !== adminDirection)) return false;
+    if (q && !(((e && e.port) || "").toLowerCase().includes(q) || (h.new_comment || "").toLowerCase().includes(q) || (h.user_email || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+  html += '<section class="admin-section"><h2 class="ru-heading">Change history <span class="n">' + hist.length + "</span></h2>";
+  if (!hist.length) html += '<p class="empty-msg">No changes recorded for this filter yet.</p>';
+  for (const h of hist.slice(0, 200)) {
+    const e = adminData.entries.find((x) => x.id === h.entry_id);
+    const lst = e ? adminData.lists.find((l) => l.id === e.list_id) : null;
+    const ru = e && lst ? String(e.rack_ru || "").replace(lst.project + ".", "") : "";
+    const label = e ? ((lst ? lst.project : "") + " " + ru + " " + (e.port || "")).trim() : ("Entry " + h.entry_id);
+    html += '<div class="admin-user"><p class="au-counts"><b>' + esc(label) + "</b> — " + esc(h.old_status || "—") + " → " + esc(h.new_status || "—") + "</p>" +
+      '<p class="au-activity">' + esc(h.user_email) + " · " + esc(fmtDateTime(h.changed_at)) + "</p>" +
+      (h.new_comment ? '<p class="au-email">' + esc(h.new_comment) + "</p>" : "") + "</div>";
+  }
+  html += "</section>";
+  html += '<section class="admin-section"><div class="panel"><h2>Assign a list to a user</h2>' +
+    '<p class="sub">The user must already have an account (invite them from Supabase Auth first — see the README). The assignment applies right away.</p>' +
+    '<form id="assignForm"><div class="assign-form">' +
+    '<input type="email" name="assign_email" required placeholder="user@email.com" autocomplete="off">' +
+    '<select name="assign_list">' + adminData.lists.map((l) => '<option value="' + esc(l.id) + '">' + esc(l.name) + "</option>").join("") + "</select>" +
+    '<button type="submit" class="retry-btn">Assign</button></div>' +
+    '<p class="form-error" id="assignError" style="display:none"></p>' +
+    '<p class="sub" id="assignOk" style="display:none;margin:.6rem 0 0">Assigned ✓</p>' +
+    "</form></div></section>";
+  html += "</main>";
+  root.innerHTML = html;
+  const pick = document.getElementById("adminListPick");
+  if (pick) pick.addEventListener("change", () => { adminListId = pick.value; renderAdminView(); });
+  const dpick = document.getElementById("adminDatePick");
+  if (dpick) dpick.addEventListener("change", () => { adminDate = dpick.value; renderAdminView(); });
+  const upick = document.getElementById("adminUserPick");
+  if (upick) upick.addEventListener("change", () => { adminUser = upick.value; renderAdminView(); });
+  const spick = document.getElementById("adminStatusPick");
+  if (spick) spick.addEventListener("change", () => { adminStatus = spick.value; renderAdminView(); });
+  const rpick = document.getElementById("adminRuPick");
+  if (rpick) rpick.addEventListener("change", () => { adminRu = rpick.value; renderAdminView(); });
+  const dirpick = document.getElementById("adminDirectionPick");
+  if (dirpick) dirpick.addEventListener("change", () => { adminDirection = dirpick.value; renderAdminView(); });
+  const sbox = document.getElementById("adminSearch");
+  if (sbox) sbox.addEventListener("change", () => { adminSearch = sbox.value; renderAdminView(); });
+  const form = document.getElementById("assignForm");
+  if (form) form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const email = String(fd.get("assign_email") || "").trim().toLowerCase();
+    const listId = String(fd.get("assign_list") || "");
+    const prof = adminData.profiles.find((p) => (p.email || "").toLowerCase() === email);
+    const { error } = await sb.from("assignments").insert({
+      list_id: listId, user_email: email, user_id: prof ? prof.id : null
+    });
+    const errEl = document.getElementById("assignError");
+    const okEl = document.getElementById("assignOk");
+    if (error) {
+      errEl.textContent = "Could not assign: " + error.message;
+      errEl.style.display = "block"; okEl.style.display = "none";
+      return;
+    }
+    okEl.style.display = "block"; errEl.style.display = "none";
+    adminData = null;
+    setTimeout(() => { if (view === "admin") renderAdminView(); }, 600);
+  });
+}
+function subscribeAdminRealtime() {
+  if (adminChannel) return;
+  adminChannel = sb.channel("admin-user-marks")
+    .on("postgres_changes", { event: "*", schema: "public", table: "user_marks" }, () => {
+      if (adminDebounce) clearTimeout(adminDebounce);
+      adminDebounce = setTimeout(async () => {
+        if (view !== "admin" || !adminData) return;
+        const { data, error } = await sb.from("user_marks")
+          .select("entry_id, user_email, status, comment, updated_at, mid_delivered, final_delivered").limit(10000);
+        if (!error && data) adminData.marks = data;
+        const hq = await sb.from("mark_history").select("*").order("changed_at", { ascending: false }).limit(500);
+        if (!hq.error && hq.data) adminData.history = hq.data;
+        if (!error && data) renderAdminView();
+      }, 600);
+    })
+    .subscribe();
+}
+
+/* ---------- Event delegation ---------- */
+function findActiveEntry(idStr) {
+  const ents = entriesByList[activeListId] || [];
+  return ents.find((e) => String(e.id) === String(idStr)) || null;
+}
+app.addEventListener("click", (ev) => {
+  const actBtn = ev.target.closest("[data-act]");
+  if (actBtn) {
+    const entry = findActiveEntry(actBtn.getAttribute("data-id"));
+    if (!entry) return;
+    const act = actBtn.getAttribute("data-act");
+    if (act === "passed") togglePassed(entry);
+    else if (act === "prt") togglePRT(entry);
+    else if (act === "reb9") toggleReburn(entry, 9);
+    else if (act === "reb10") toggleReburn(entry, 10);
+    else if (act === "pola") togglePolA(entry);
+    else if (act === "polu") togglePolU(entry);
+    return;
+  }
+  const btn = ev.target.closest("[data-action]");
+  if (!btn) return;
+  const action = btn.getAttribute("data-action");
+  if (action === "signout") { sb.auth.signOut(); return; }
+  if (action === "tab-user") { view = "user"; renderShell(); return; }
+  if (action === "tab-admin") { view = "admin"; renderShell(); return; }
+  if (action === "report-mid") { deliverReport("mid"); return; }
+  if (action === "report-final") { deliverReport("final"); return; }
+  if (action === "new-day") { resetDay(); return; }
+  if (action === "close-report") { reportState = null; renderUserView(); return; }
+  if (action === "admin-retry") { adminData = null; renderAdminView(); return; }
+  if (action === "lists-retry") { dataError = ""; dataLoaded = false; booting = false; bootData(); return; }
+  if (action === "copy-report") {
+    const ta = document.getElementById("reportText");
+    const msg = document.getElementById("copyMsg");
+    if (!ta) return;
+    const done = () => { if (msg) msg.textContent = "Copied ✓"; };
+    const fallback = () => {
+      ta.removeAttribute("readonly"); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      try { if (document.execCommand("copy")) { done(); return; } } catch (e) {}
+      if (msg) msg.textContent = "Press and hold the text and choose Copy";
+      ta.setAttribute("readonly", "");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done, fallback);
+    else fallback();
+  }
+});
+app.addEventListener("change", (ev) => {
+  const t = ev.target.closest("textarea[data-note-id]");
+  if (!t) return;
+  const entry = findActiveEntry(t.getAttribute("data-note-id"));
+  if (entry) saveManualNote(entry, t.value);
+});
+
+/* ---------- Root routing + session ---------- */
+function renderRoot() {
+  if (pwJustSet) { if (!document.getElementById("pwDoneBtn")) renderPasswordDone(); return; }
+  if (authLinkMode) { if (!document.getElementById("setPwForm")) renderSetPassword(""); return; }
+  if (!session) { const e = authLinkError; authLinkError = ""; renderLogin(e || ""); return; }
+  renderShell();
+}
+sb.auth.onAuthStateChange((_event, newSession) => {
+  if (_event === "PASSWORD_RECOVERY") authLinkMode = "recovery";
+  const wasLogged = !!session;
+  session = newSession;
+  if (!newSession) {
+    if (adminChannel) { sb.removeChannel(adminChannel); adminChannel = null; }
+    myLists = []; entriesByList = {}; marks = {}; deliveries = {};
+    dataLoaded = false; adminData = null; view = "user";
+    renderRoot();
+    return;
+  }
+  if (!wasLogged) bootData();
+  else renderRoot();
+});
+(async function init() {
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  if (session) bootData();
+  else renderRoot();
+})();
+</script>
+</body>
+</html>
