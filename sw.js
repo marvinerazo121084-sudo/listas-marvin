@@ -15,6 +15,7 @@ self.addEventListener("fetch", (e) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(function(){});
     }
+    
     return res;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
