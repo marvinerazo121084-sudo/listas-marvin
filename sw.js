@@ -1,4 +1,4 @@
-const CACHE = "listas-offline-gh12";
+const CACHE = "listas-offline-gh13";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -18,4 +18,3 @@ self.addEventListener("fetch", (e) => {
     return res;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
-
