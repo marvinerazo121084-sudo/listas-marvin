@@ -30,8 +30,9 @@
   button { font-family:inherit; cursor:pointer; border-radius:10px; border:1px solid #3a4566; background:#1d2740; color:#e8ecf3; font-size:16px; min-height:52px; padding:10px 14px; }
   button:active { filter:brightness(1.25); }
   button.on { background:#14532d; border-color:#22c55e; color:#dcfce7; font-weight:700; }
-  button.on-amber { background:#5b3a08; border-color:#f59e0b; color:#fef3c7; font-weight:700; }
-  button.on-red { background:#5b1a1a; border-color:#ef4444; color:#fee2e2; font-weight:700; }
+  button.on-amber { background:#92400e; border-color:#f59e0b; color:#fff7ed; font-weight:700; }
+  button.on-red { background:#b91c1c; border-color:#ef4444; color:#ffffff; font-weight:700; }
+  .btns button.btn-pass.on { background:#1db954; border-color:#1db954; color:#ffffff; }
   button:disabled { opacity:.38; cursor:not-allowed; }
   .btn-report { flex:1; font-weight:700; background:#1e3a8a; border-color:#3b82f6; }
   .btn-final { flex:1; font-weight:700; background:#4c1d95; border-color:#8b5cf6; }
@@ -57,8 +58,11 @@
   .meta b { color:#cbd5e1; font-weight:600; }
   .note-view { background:#0b0f1a; border:1px solid #2a3350; border-radius:8px; padding:10px; margin-top:10px; font-size:15px; white-space:pre-wrap; word-break:break-word; min-height:24px; }
   .note-view.empty { color:#64748b; font-style:italic; }
-  .btns { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
-  .btns button { min-height:54px; font-size:15px; padding:8px; }
+  .btns { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-top:12px; }
+  .btns button { grid-column:span 3; min-height:58px; font-size:16px; font-weight:700; padding:10px 8px; border-radius:14px; background:#232c47; border:1px solid #37477a; color:#e8ecf3; letter-spacing:.2px; }
+  .btns button:active { transform:scale(.98); }
+  .btns button.trio { grid-column:span 2; font-size:14px; }
+  .btns button.wide { grid-column:1 / -1; }
   details.edit { margin-top:10px; }
   details.edit summary { font-size:14px; color:#93c5fd; padding:8px 0; cursor:pointer; }
   textarea.note-edit { width:100%; min-height:90px; background:#0f1420; color:#e8ecf3; border:1px solid #3a4566; border-radius:8px; font-size:15px; padding:10px; font-family:inherit; }
@@ -1172,16 +1176,16 @@ function render(){
       '<b>1310:</b> ' + esc(p.wl1310) + ' · <b>1550:</b> ' + esc(p.wl1550) + ' · <b>PDF:</b> p. ' + esc(p.pdfPages) + ' · <b>Report:</b> ' + esc(p.pdfReport) + '</div>' +
       '<div class="note-view' + (note ? '' : ' empty') + '">' + (note ? esc(note) : 'No note') + '</div>' +
       '<div class="btns">' +
-      '<button data-act="passed" data-id="' + p.id + '" class="' + (psd ? 'on' : '') + '">Passed</button>' +
-      '<button data-act="failed" data-id="' + p.id + '" class="' + (fld ? 'on-red' : '') + '">Failed</button>' +
+      '<button data-act="passed" data-id="' + p.id + '" class="btn-pass ' + (psd ? 'on' : '') + '">Passed ✓</button>' +
+      '<button data-act="failed" data-id="' + p.id + '" class="' + (fld ? 'on-red' : '') + '">Failed ❌</button>' +
       '<button data-act="prt" data-id="' + p.id + '" class="' + (prt ? 'on-amber' : '') + '">Pending retest</button>' +
-      '<button data-act="reb9" data-id="' + p.id + '" class="' + (rb.s9 ? 'on-red' : '') + '">Reburn DFW9</button>' +
-      '<button data-act="reb10" data-id="' + p.id + '" class="' + (rb.s10 ? 'on-red' : '') + '">Reburn DFW10</button>' +
-      '<button data-act="rebboth" data-id="' + p.id + '" class="' + ((rb.s9 && rb.s10) ? 'on-red' : '') + '">DFW9 + DFW10</button>' +
+      '<button data-act="reb9" data-id="' + p.id + '" class="trio ' + (rb.s9 ? 'on-red' : '') + '">Reburn DFW9</button>' +
+      '<button data-act="reb10" data-id="' + p.id + '" class="trio ' + (rb.s10 ? 'on-red' : '') + '">Reburn DFW10</button>' +
+      '<button data-act="rebboth" data-id="' + p.id + '" class="trio ' + ((rb.s9 && rb.s10) ? 'on-red' : '') + '">DFW9 + DFW10</button>' +
       '<button data-act="polcheck" data-id="' + p.id + '" class="' + (polC ? 'on-amber' : '') + '">Polarity</button>' +
       '<button data-act="pola" data-id="' + p.id + '" class="' + (polA ? 'on' : '') + '">Polarity A</button>' +
       '<button data-act="polu" data-id="' + p.id + '" class="' + (polU ? 'on-amber' : '') + '">Polarity Unknown</button>' +
-      '<button data-act="broken" data-id="' + p.id + '" class="' + (brk ? 'on-red' : '') + '">Broken fiber in the furcation</button>' +
+      '<button data-act="broken" data-id="' + p.id + '" class="wide ' + (brk ? 'on-red' : '') + '">Broken fiber in the furcation</button>' +
       '</div>' +
       '<details class="edit"><summary>Edit note manually</summary>' +
       '<textarea class="note-edit" data-id="' + p.id + '" placeholder="Type the note…">' + esc(note) + '</textarea></details>' +
