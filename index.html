@@ -15,7 +15,7 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin:0; padding:0; }
   body { background:#0f1420; color:#e8ecf3; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:1.4; padding-bottom:40px; }
-  body::before { content:""; position:fixed; left:50%; top:23%; transform:translateX(-50%); width:min(92vw, 600px); height:290px; background:url("logo.png") center top / contain no-repeat; opacity:.10; pointer-events:none; z-index:0; }
+  body::before { content:""; position:fixed; left:50%; top:54%; transform:translate(-50%, -50%); width:min(92vw, 600px); height:290px; background:url("logo.png") center / contain no-repeat; opacity:.09; pointer-events:none; z-index:5; }
   main, .report-bar, #reportPanel { position:relative; z-index:1; }
   header { position:sticky; top:0; z-index:10; background:#151b2c; border-bottom:1px solid #2a3350; padding:12px 14px calc(10px + env(safe-area-inset-top, 0px)); padding-top:calc(10px + env(safe-area-inset-top, 0px)); }
   header h1 { margin:0 0 8px 0; font-size:20px; font-weight:700; }
@@ -368,6 +368,112 @@ function toggleBroken(id){
   setNote(id, ls.join("\n")); render();
 }
 
+/* ===== Set-style appliers (used by unified cards: force a mark on/off) ===== */
+function applyPassed(p, on){
+  let ls = noteLines(getNote(p)).filter(function(l){ return l !== PASS_R && l !== PASS_D; });
+  if (on){ ls = ls.filter(function(l){ return l.indexOf("Failed") !== 0; }); ls.push(reburnInfo(getNote(p)).idx >= 0 ? PASS_R : PASS_D); }
+  setNote(p.id, ls.join("\n"));
+}
+function applyFailed(p, on){
+  let ls = noteLines(getNote(p)).filter(function(l){ return l.indexOf("Failed") !== 0; });
+  if (on){ ls = ls.filter(function(l){ return l !== PASS_R && l !== PASS_D; }); ls.push("Failed ❌"); }
+  setNote(p.id, ls.join("\n"));
+}
+function applyReburnSide(p, side, on){
+  let ls = noteLines(getNote(p));
+  const rb = reburnInfo(getNote(p));
+  let s9 = rb.s9, s10 = rb.s10;
+  if (side === 9) s9 = on; else s10 = on;
+  const polA = hasPolA(getNote(p));
+  const soloIdx = ls.findIndex(function(l){ return l.indexOf("Polarity A") === 0; });
+  if (soloIdx >= 0) ls.splice(soloIdx, 1);
+  const rb2 = reburnInfo(ls.join("\n"));
+  if (!s9 && !s10){
+    if (rb2.idx >= 0) ls.splice(rb2.idx, 1);
+    if (polA) ls.unshift(buildPolALine(p));
+  }
+  else if (rb2.idx >= 0) ls[rb2.idx] = buildReburnLine(p, s9, s10, polA, rb2.line);
+  else ls.unshift(buildReburnLine(p, s9, s10, polA, null));
+  setNote(p.id, ls.join("\n"));
+}
+function applyBothReburn(p, on){
+  if (on){ applyReburnSide(p, 9, true); applyReburnSide(p, 10, true); return; }
+  let ls = noteLines(getNote(p));
+  const polA = hasPolA(getNote(p));
+  const soloIdx = ls.findIndex(function(l){ return l.indexOf("Polarity A") === 0; });
+  if (soloIdx >= 0) ls.splice(soloIdx, 1);
+  const rb = reburnInfo(ls.join("\n"));
+  if (rb.idx >= 0) ls.splice(rb.idx, 1);
+  if (polA) ls.unshift(buildPolALine(p));
+  setNote(p.id, ls.join("\n"));
+}
+function applyPolA(p, on){
+  let ls = noteLines(getNote(p));
+  if (!on){
+    const rb = reburnInfo(getNote(p));
+    if (rb.idx >= 0 && rb.line.indexOf(", Polarity A") >= 0) ls[rb.idx] = ls[rb.idx].split(", Polarity A").join("");
+    else ls = ls.filter(function(l){ return l.indexOf("Polarity A") !== 0; });
+  } else {
+    ls = ls.filter(function(l){ return l.indexOf("Polarity Unknown") !== 0; });
+    const rb = reburnInfo(ls.join("\n"));
+    if (rb.idx >= 0) ls[rb.idx] = buildReburnLine(p, rb.s9, rb.s10, true, rb.line);
+    else ls.unshift(buildPolALine(p));
+  }
+  setNote(p.id, ls.join("\n"));
+}
+function applyPolU(p, on){
+  let ls = noteLines(getNote(p));
+  if (!on) ls = ls.filter(function(l){ return l.indexOf("Polarity Unknown") !== 0; });
+  else {
+    ls = ls.map(function(l){ return l.split(", Polarity A").join(""); });
+    ls = ls.filter(function(l){ return l.indexOf("Polarity A") !== 0; });
+    const rb = reburnInfo(ls.join("\n"));
+    if (rb.idx >= 0) ls.splice(rb.idx + 1, 0, buildPolULine(p));
+    else ls.unshift(buildPolULine(p));
+  }
+  setNote(p.id, ls.join("\n"));
+}
+function applyPolCheck(p, on){
+  let ls = noteLines(getNote(p));
+  if (!on) ls = ls.filter(function(l){ return l.indexOf("Polarity, check both sides") !== 0; });
+  else {
+    const rb = reburnInfo(ls.join("\n"));
+    if (rb.idx >= 0) ls.splice(rb.idx + 1, 0, buildPolCheckLine(p));
+    else ls.unshift(buildPolCheckLine(p));
+  }
+  setNote(p.id, ls.join("\n"));
+}
+function applyBroken(p, on){
+  let ls = noteLines(getNote(p));
+  if (!on) ls = ls.filter(function(l){ return l.indexOf("Broken fiber") !== 0; });
+  else ls.unshift(buildBrokenLine(p));
+  setNote(p.id, ls.join("\n"));
+}
+function mergedAct(act, ids){
+  const ps = ids.map(function(id){ return byId[id]; });
+  function all(fn){ return ps.every(fn); }
+  if (act === "passed"){ const t = !all(function(p){ return hasPassed(getNote(p)); }); ps.forEach(function(p){ applyPassed(p, t); }); }
+  else if (act === "failed"){ const t = !all(function(p){ return hasFailed(getNote(p)); }); ps.forEach(function(p){ applyFailed(p, t); }); }
+  else if (act === "reb9"){ const t = !all(function(p){ return reburnInfo(getNote(p)).s9; }); ps.forEach(function(p){ applyReburnSide(p, 9, t); }); }
+  else if (act === "reb10"){ const t = !all(function(p){ return reburnInfo(getNote(p)).s10; }); ps.forEach(function(p){ applyReburnSide(p, 10, t); }); }
+  else if (act === "rebboth"){ const t = !all(function(p){ const r = reburnInfo(getNote(p)); return r.s9 && r.s10; }); ps.forEach(function(p){ applyBothReburn(p, t); }); }
+  else if (act === "pola"){ const t = !all(function(p){ return hasPolA(getNote(p)); }); ps.forEach(function(p){ applyPolA(p, t); }); }
+  else if (act === "polu"){ const t = !all(function(p){ return hasPolU(getNote(p)); }); ps.forEach(function(p){ applyPolU(p, t); }); }
+  else if (act === "polcheck"){ const t = !all(function(p){ return hasPolCheck(getNote(p)); }); ps.forEach(function(p){ applyPolCheck(p, t); }); }
+  else if (act === "broken"){ const t = !all(function(p){ return hasBroken(getNote(p)); }); ps.forEach(function(p){ applyBroken(p, t); }); }
+  else if (act === "prt"){ const t = !ids.every(function(id){ return !!store.prt[id]; }); ids.forEach(function(id){ if (t) store.prt[id] = true; else delete store.prt[id]; }); save(); }
+  render();
+}
+function unitStatus(unit){
+  const sts = unit.map(function(x){ return statusOf(x); });
+  if (sts.indexOf("pending_retest") >= 0) return "pending_retest";
+  if (sts.indexOf("broken") >= 0) return "broken";
+  if (sts.indexOf("failed") >= 0) return "failed";
+  if (sts.indexOf("reburn") >= 0) return "reburn";
+  if (sts.every(function(s){ return s === "passed"; })) return "passed";
+  return "pendiente";
+}
+
 /* ===== Reports ===== */
 function buildReport(includePending){
   const out = [];
@@ -453,48 +559,80 @@ const listEl = document.getElementById("list");
 function render(){
   const f = document.getElementById("filter").value;
   const ports = SEED.filter(function(p){ return (f === "ALL" || ruOf(p) === f) && (dirFilter === "ALL" || p.direction === dirFilter) && (pathFilter === "ALL" || (p.path || "A") === pathFilter); });
-  document.getElementById("countLine").textContent = "Showing " + ports.length + " of " + SEED.length + " ports";
+  /* With no direction filter selected, the two directions of the same port
+     are unified into a single card so the list is not doubled. */
+  let units;
+  if (dirFilter === "ALL"){
+    const seen = {};
+    units = [];
+    ports.forEach(function(p){
+      const k = p.cableId + "|" + p.port;
+      if (seen[k]) seen[k].push(p); else { seen[k] = [p]; units.push(seen[k]); }
+    });
+  } else units = ports.map(function(p){ return [p]; });
+  let totalUnits = SEED.length;
+  if (dirFilter === "ALL"){
+    const s = {};
+    SEED.forEach(function(p){ s[p.cableId + "|" + p.port] = 1; });
+    totalUnits = Object.keys(s).length;
+  }
+  document.getElementById("countLine").textContent = "Showing " + units.length + " of " + totalUnits + " ports";
   document.getElementById("btnDirAB").className = dirFilter === "A to B" ? "on" : "";
   document.getElementById("btnDirBA").className = dirFilter === "B to A" ? "on" : "";
   document.getElementById("btnPathAll").className = pathFilter === "ALL" ? "on" : "";
   document.getElementById("btnPathA").className = pathFilter === "A" ? "on" : "";
   document.getElementById("btnPathB").className = pathFilter === "B" ? "on" : "";
-  listEl.innerHTML = ports.map(function(p){
-    const note = getNote(p);
-    const st = statusOf(p);
-    const rb = reburnInfo(note);
-    const polA = hasPolA(note), polU = hasPolU(note), prt = !!store.prt[p.id], psd = hasPassed(note);
-    const fld = hasFailed(note), brk = hasBroken(note), polC = hasPolCheck(note);
+  listEl.innerHTML = units.map(function(unit){
+    const p = unit[0];
+    const multi = unit.length > 1;
+    const ids = unit.map(function(x){ return x.id; }).join(",");
+    const notes = unit.map(function(x){ return getNote(x); });
+    const sameNote = notes.every(function(n){ return n === notes[0]; });
+    const noteShown = (multi && !sameNote)
+      ? unit.map(function(x, i){ return x.direction + ":\n" + notes[i]; }).join("\n")
+      : notes[0];
+    const st = unitStatus(unit);
+    const every = function(fn){ return unit.every(fn); };
+    const rb = { s9: every(function(x){ return reburnInfo(getNote(x)).s9; }), s10: every(function(x){ return reburnInfo(getNote(x)).s10; }) };
+    const polA = every(function(x){ return hasPolA(getNote(x)); }), polU = every(function(x){ return hasPolU(getNote(x)); });
+    const prt = every(function(x){ return !!store.prt[x.id]; }), psd = every(function(x){ return hasPassed(getNote(x)); });
+    const fld = every(function(x){ return hasFailed(getNote(x)); }), brk = every(function(x){ return hasBroken(getNote(x)); }), polC = every(function(x){ return hasPolCheck(getNote(x)); });
+    const fault = multi ? unit.map(function(x){ return x.direction + ": " + esc(x.failureType); }).join(" · ") : esc(p.failureType);
+    const editHtml = multi
+      ? unit.map(function(x){ return '<div class="meta" style="margin-top:6px"><b>' + esc(x.direction) + '</b></div><textarea class="note-edit" data-id="' + x.id + '" placeholder="Type the note…">' + esc(getNote(x)) + '</textarea>'; }).join("")
+      : '<textarea class="note-edit" data-id="' + p.id + '" placeholder="Type the note…">' + esc(notes[0]) + '</textarea>';
     return '<article class="card">' +
       '<div class="top"><div class="port">' + esc(p.port) + '</div>' +
       '<span class="badge b-' + st + '">' + STATUS_LABEL[st] + '</span></div>' +
       '<div class="meta"><b>Cable:</b> ' + esc(p.cableId) + '<br>' + (p.dfw9 ? '<b>DFW9:</b> ' + esc(p.dfw9) + '<br>' : '') +
-      '<b>Fault:</b> ' + esc(p.failureType) + ' · <b>Fibers:</b> f' + esc(p.failedFibers) + ' HL<br>' +
+      '<b>Fault:</b> ' + fault + ' · <b>Fibers:</b> f' + esc(p.failedFibers) + ' HL<br>' +
       '<b>Polarity:</b> ' + esc(p.polarity) + ' · <b>' + esc(p.ribbon) + '</b>' + (p.path ? ' · <b>Path:</b> ' + esc(p.path) : '') + (p.site ? ' · <b>Site:</b> ' + esc(p.site) : '') + '<br>' +
       '<b>1310:</b> ' + esc(p.wl1310) + ' · <b>1550:</b> ' + esc(p.wl1550) + ' · <b>PDF:</b> p. ' + esc(p.pdfPages) + ' · <b>Report:</b> ' + esc(p.pdfReport) + '</div>' +
-      '<div class="note-view' + (note ? '' : ' empty') + '">' + (note ? esc(note) : 'No note') + '</div>' +
+      '<div class="note-view' + (noteShown ? '' : ' empty') + '">' + (noteShown ? esc(noteShown) : 'No note') + '</div>' +
       '<div class="btns">' +
-      '<button data-act="passed" data-id="' + p.id + '" class="btn-pass ' + (psd ? 'on' : '') + '">Passed ✓</button>' +
-      '<button data-act="failed" data-id="' + p.id + '" class="' + (fld ? 'on-red' : '') + '">Failed ❌</button>' +
-      '<button data-act="reb9" data-id="' + p.id + '" class="trio ' + (rb.s9 ? 'on-red' : '') + '">Reburn DFW9</button>' +
-      '<button data-act="reb10" data-id="' + p.id + '" class="trio ' + (rb.s10 ? 'on-red' : '') + '">Reburn DFW10</button>' +
-      '<button data-act="rebboth" data-id="' + p.id + '" class="trio ' + ((rb.s9 && rb.s10) ? 'on-red' : '') + '">DFW9 + DFW10</button>' +
-      '<button data-act="prt" data-id="' + p.id + '" class="' + (prt ? 'on-amber' : '') + '">Pending retest</button>' +
-      '<button data-act="polcheck" data-id="' + p.id + '" class="' + (polC ? 'on-amber' : '') + '">Polarity</button>' +
-      '<button data-act="pola" data-id="' + p.id + '" class="' + (polA ? 'on' : '') + '">Polarity A</button>' +
-      '<button data-act="polu" data-id="' + p.id + '" class="' + (polU ? 'on-amber' : '') + '">Polarity Unknown</button>' +
-      '<button data-act="broken" data-id="' + p.id + '" class="wide ' + (brk ? 'on-red' : '') + '">Broken fiber in the furcation</button>' +
+      '<button data-act="passed" data-ids="' + ids + '" class="btn-pass ' + (psd ? 'on' : '') + '">Passed ✓</button>' +
+      '<button data-act="failed" data-ids="' + ids + '" class="' + (fld ? 'on-red' : '') + '">Failed ❌</button>' +
+      '<button data-act="reb9" data-ids="' + ids + '" class="trio ' + (rb.s9 ? 'on-red' : '') + '">Reburn DFW9</button>' +
+      '<button data-act="reb10" data-ids="' + ids + '" class="trio ' + (rb.s10 ? 'on-red' : '') + '">Reburn DFW10</button>' +
+      '<button data-act="rebboth" data-ids="' + ids + '" class="trio ' + ((rb.s9 && rb.s10) ? 'on-red' : '') + '">DFW9 + DFW10</button>' +
+      '<button data-act="prt" data-ids="' + ids + '" class="' + (prt ? 'on-amber' : '') + '">Pending retest</button>' +
+      '<button data-act="polcheck" data-ids="' + ids + '" class="' + (polC ? 'on-amber' : '') + '">Polarity</button>' +
+      '<button data-act="pola" data-ids="' + ids + '" class="' + (polA ? 'on' : '') + '">Polarity A</button>' +
+      '<button data-act="polu" data-ids="' + ids + '" class="' + (polU ? 'on-amber' : '') + '">Polarity Unknown</button>' +
+      '<button data-act="broken" data-ids="' + ids + '" class="wide ' + (brk ? 'on-red' : '') + '">Broken fiber in the furcation</button>' +
       '</div>' +
-      '<details class="edit"><summary>Edit note manually</summary>' +
-      '<textarea class="note-edit" data-id="' + p.id + '" placeholder="Type the note…">' + esc(note) + '</textarea></details>' +
+      '<details class="edit"><summary>Edit note manually</summary>' + editHtml + '</details>' +
       '</article>';
   }).join("");
 }
 listEl.addEventListener("click", function(ev){
   const b = ev.target.closest("button[data-act]");
   if (!b) return;
-  const id = parseInt(b.getAttribute("data-id"), 10);
+  const ids = (b.getAttribute("data-ids") || "").split(",").map(function(x){ return parseInt(x, 10); }).filter(function(x){ return !isNaN(x); });
   const act = b.getAttribute("data-act");
+  if (!ids.length) return;
+  if (ids.length > 1){ mergedAct(act, ids); return; }
+  const id = ids[0];
   if (act === "passed") togglePassed(id);
   else if (act === "failed") toggleFailed(id);
   else if (act === "rebboth") toggleBothReburn(id);
