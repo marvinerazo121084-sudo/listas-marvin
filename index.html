@@ -576,6 +576,10 @@ function buildRackFilter(){
     const r = rackOf(p);
     if (racks.indexOf(r) < 0) racks.push(r);
   });
+  /* Each rack travels with its pair partner (87001<->87022, 88001<->88022):
+     the partner is offered even before its file arrives. */
+  const partner = { "87001": "87022", "87022": "87001", "88001": "88022", "88022": "88001" };
+  racks.slice().forEach(function(r){ if (partner[r] && racks.indexOf(partner[r]) < 0) racks.push(partner[r]); });
   racks.sort();
   if (racks.indexOf(rackFilter) < 0) rackFilter = "ALL";
   sel.style.display = racks.length > 1 ? "" : "none";
