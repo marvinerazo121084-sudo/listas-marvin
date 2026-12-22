@@ -672,9 +672,9 @@ function buildRuFilter(){
   sel.value = (prev === "ALL" || rus.indexOf(prev) >= 0) ? prev : "ALL";
 }
 function syncHeader(){
-  document.getElementById("listTitle").textContent = "List " + ACTIVE.name;
+  document.getElementById("listTitle").textContent = ACTIVE.name;
   document.getElementById("listDate").textContent = ACTIVE.date;
-  document.title = "List " + ACTIVE.name + " — Offline";
+  document.title = ACTIVE.name + " — Offline";
   const dp = document.getElementById("datePick");
   if (dp.value !== ACTIVE.date) dp.value = ACTIVE.date;
   const paths = [];
