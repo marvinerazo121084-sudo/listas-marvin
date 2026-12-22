@@ -770,15 +770,11 @@ syncHeader();
 updateMedioUI();
 render();
 
-/* Hide the header (date + first buttons) while scrolling down the list;
-   it slides back as soon as the user scrolls up. */
-let lastScrollY = window.scrollY || 0;
+/* The header (date + first buttons) is shown ONLY at the very top of the
+   list; anywhere else in the list it stays hidden. */
 window.addEventListener("scroll", function(){
   const y = window.scrollY || 0;
-  const h = document.querySelector("header");
-  if (y > 120 && y > lastScrollY + 4) h.classList.add("hide");
-  else if (y < lastScrollY - 4 || y <= 120) h.classList.remove("hide");
-  lastScrollY = y;
+  document.querySelector("header").classList.toggle("hide", y > 60);
 }, { passive:true });
 </script>
 
