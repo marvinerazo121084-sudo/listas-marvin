@@ -95,6 +95,7 @@
     <button id="btnPathA">Path A</button>
     <button id="btnPathB">Path B</button>
   </div>
+  <div class="dir-row" id="rackRow" style="display:none"></div>
 </header>
 <div class="report-bar" id="reportBar">
   <div class="row">
@@ -561,13 +562,18 @@ function setPathFilter(v){
   pathFilter = v;
   render();
 }
+let rackFilter = "ALL";
+function setRackFilter(v){
+  rackFilter = v;
+  render();
+}
 
 /* ===== Render ===== */
 function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 const listEl = document.getElementById("list");
 function render(){
   const f = document.getElementById("filter").value;
-  const ports = SEED.filter(function(p){ return (f === "ALL" || ruOf(p) === f) && (dirFilter === "ALL" || p.direction === dirFilter) && (pathFilter === "ALL" || (p.path || "A") === pathFilter); });
+  const ports = SEED.filter(function(p){ return (f === "ALL" || ruOf(p) === f) && (dirFilter === "ALL" || p.direction === dirFilter) && (pathFilter === "ALL" || (p.path || "A") === pathFilter) && (rackFilter === "ALL" || rackOf(p) === rackFilter); });
   /* With no direction filter selected, the two directions of the same port
      are unified into a single card so the list is not doubled. */
   let units;
@@ -591,6 +597,7 @@ function render(){
   document.getElementById("btnPathAll").className = pathFilter === "ALL" ? "on" : "";
   document.getElementById("btnPathA").className = pathFilter === "A" ? "on" : "";
   document.getElementById("btnPathB").className = pathFilter === "B" ? "on" : "";
+  document.querySelectorAll("#rackRow button").forEach(function(b){ b.className = rackFilter === b.getAttribute("data-rack") ? "on" : ""; });
   listEl.innerHTML = units.map(function(unit){
     const p = unit[0];
     const multi = unit.length > 1;
@@ -689,6 +696,10 @@ document.getElementById("filter").addEventListener("change", render);
 document.getElementById("btnDirAB").addEventListener("click", function(){ setDirFilter("A to B"); });
 document.getElementById("btnDirBA").addEventListener("click", function(){ setDirFilter("B to A"); });
 document.getElementById("btnPathAll").addEventListener("click", function(){ setPathFilter("ALL"); });
+document.getElementById("rackRow").addEventListener("click", function(ev){
+  const b = ev.target.closest("button[data-rack]"); if (!b) return;
+  setRackFilter(b.getAttribute("data-rack"));
+});
 document.getElementById("btnPathA").addEventListener("click", function(){ setPathFilter("A"); });
 document.getElementById("btnPathB").addEventListener("click", function(){ setPathFilter("B"); });
 
@@ -715,12 +726,19 @@ function syncHeader(){
   const paths = [];
   SEED.forEach(function(p){ const v = p.path || "A"; if (paths.indexOf(v) < 0) paths.push(v); });
   document.getElementById("pathRow").style.display = paths.length > 1 ? "" : "none";
+  const racks = [];
+  SEED.forEach(function(p){ const r = rackOf(p); if (racks.indexOf(r) < 0) racks.push(r); });
+  racks.sort();
+  const rackRow = document.getElementById("rackRow");
+  rackRow.style.display = racks.length > 1 ? "" : "none";
+  rackRow.innerHTML = '<button data-rack="ALL">Rack: All</button>' + racks.map(function(r){ return '<button data-rack="' + r + '">' + r + '</button>'; }).join("");
   buildRuFilter();
 }
 function setActiveList(list){
   ACTIVE = list; SEED = list.entries; DERIVE = list.derive;
   dirFilter = "ALL";
   pathFilter = "ALL";
+  rackFilter = "ALL";
   store = stateFor(list.id);
   rebuildById();
   save();
