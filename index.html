@@ -278,7 +278,7 @@ function togglePassed(id){
   const p = byId[id]; let ls = noteLines(getNote(p));
   if (hasPassed(getNote(p))) ls = ls.filter(function(l){ return l !== PASS_R && l !== PASS_D; });
   else { ls = ls.filter(function(l){ return l.indexOf("Failed") !== 0; }); ls.push(reburnInfo(getNote(p)).idx >= 0 ? PASS_R : PASS_D); }
-  setNote(id, ls.join("\n")); render();
+  setNote(id, ls.join("\n")); syncPRT(p); render();
 }
 function toggleReburn(id, side){
   const p = byId[id]; let ls = noteLines(getNote(p));
@@ -295,7 +295,7 @@ function toggleReburn(id, side){
   }
   else if (rb2.idx >= 0) ls[rb2.idx] = buildReburnLine(p, s9, s10, polA, rb2.line);
   else ls.unshift(buildReburnLine(p, s9, s10, polA, null));
-  setNote(id, ls.join("\n")); render();
+  setNote(id, ls.join("\n")); syncPRT(p); render();
 }
 function togglePolA(id){
   const p = byId[id]; let ls = noteLines(getNote(p));
@@ -331,6 +331,14 @@ function togglePRT(id){
   if (!store.prt[id]) delete store.prt[id];
   save(); render();
 }
+/* A reburn mark means the port is waiting for its retest: light up
+   Pending retest automatically. Passed clears it (retest done). */
+function syncPRT(p){
+  if (hasPassed(getNote(p))) delete store.prt[p.id];
+  else if (reburnInfo(getNote(p)).idx >= 0) store.prt[p.id] = true;
+  else delete store.prt[p.id];
+  save();
+}
 function toggleFailed(id){
   const p = byId[id]; let ls = noteLines(getNote(p));
   if (hasFailed(getNote(p))) ls = ls.filter(function(l){ return l.indexOf("Failed") !== 0; });
@@ -350,7 +358,7 @@ function toggleBothReburn(id){
   }
   else if (rb2.idx >= 0) ls[rb2.idx] = buildReburnLine(p, true, true, polA, rb2.line);
   else ls.unshift(buildReburnLine(p, true, true, polA, null));
-  setNote(id, ls.join("\n")); render();
+  setNote(id, ls.join("\n")); syncPRT(p); render();
 }
 function togglePolCheck(id){
   const p = byId[id]; let ls = noteLines(getNote(p));
@@ -373,7 +381,7 @@ function toggleBroken(id){
 function applyPassed(p, on){
   let ls = noteLines(getNote(p)).filter(function(l){ return l !== PASS_R && l !== PASS_D; });
   if (on){ ls = ls.filter(function(l){ return l.indexOf("Failed") !== 0; }); ls.push(reburnInfo(getNote(p)).idx >= 0 ? PASS_R : PASS_D); }
-  setNote(p.id, ls.join("\n"));
+  setNote(p.id, ls.join("\n")); syncPRT(p);
 }
 function applyFailed(p, on){
   let ls = noteLines(getNote(p)).filter(function(l){ return l.indexOf("Failed") !== 0; });
@@ -395,7 +403,7 @@ function applyReburnSide(p, side, on){
   }
   else if (rb2.idx >= 0) ls[rb2.idx] = buildReburnLine(p, s9, s10, polA, rb2.line);
   else ls.unshift(buildReburnLine(p, s9, s10, polA, null));
-  setNote(p.id, ls.join("\n"));
+  setNote(p.id, ls.join("\n")); syncPRT(p);
 }
 function applyBothReburn(p, on){
   if (on){ applyReburnSide(p, 9, true); applyReburnSide(p, 10, true); return; }
@@ -406,7 +414,7 @@ function applyBothReburn(p, on){
   const rb = reburnInfo(ls.join("\n"));
   if (rb.idx >= 0) ls.splice(rb.idx, 1);
   if (polA) ls.unshift(buildPolALine(p));
-  setNote(p.id, ls.join("\n"));
+  setNote(p.id, ls.join("\n")); syncPRT(p);
 }
 function applyPolA(p, on){
   let ls = noteLines(getNote(p));
@@ -611,6 +619,7 @@ function render(){
       '<b>1310:</b> ' + esc(p.wl1310) + ' · <b>1550:</b> ' + esc(p.wl1550) + ' · <b>PDF:</b> p. ' + esc(p.pdfPages) + ' · <b>Report:</b> ' + esc(p.pdfReport) + '</div>' +
       '<div class="note-view' + (noteShown ? '' : ' empty') + '">' + (noteShown ? esc(noteShown) : 'No note') + '</div>' +
       '<div class="btns">' +
+      '<button data-copy="' + ids + '" class="wide copy-note">Copy note</button>' +
       '<button data-act="passed" data-ids="' + ids + '" class="btn-pass ' + (psd ? 'on' : '') + '">Passed ✓</button>' +
       '<button data-act="failed" data-ids="' + ids + '" class="' + (fld ? 'on-red' : '') + '">Failed ❌</button>' +
       '<button data-act="reb9" data-ids="' + ids + '" class="trio ' + (rb.s9 ? 'on-red' : '') + '">Reburn DFW9</button>' +
@@ -626,7 +635,32 @@ function render(){
       '</article>';
   }).join("");
 }
+function copyNoteText(btn, ids){
+  const unit = ids.map(function(id){ return byId[id]; });
+  const notes = unit.map(function(x){ return getNote(x); });
+  let text = notes[0] || "";
+  if (unit.length > 1 && !notes.every(function(n){ return n === notes[0]; }))
+    text = unit.map(function(x, i){ return x.direction + ":\n" + notes[i]; }).join("\n");
+  function done(){
+    const old = btn.textContent;
+    btn.textContent = "Copied ✓";
+    setTimeout(function(){ btn.textContent = old; }, 1200);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function(){});
+  else {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { if (document.execCommand("copy")) done(); } catch(e){}
+    document.body.removeChild(ta);
+  }
+}
 listEl.addEventListener("click", function(ev){
+  const cb = ev.target.closest("button[data-copy]");
+  if (cb){
+    const cids = (cb.getAttribute("data-copy") || "").split(",").map(function(x){ return parseInt(x, 10); }).filter(function(x){ return !isNaN(x); });
+    if (cids.length) copyNoteText(cb, cids);
+    return;
+  }
   const b = ev.target.closest("button[data-act]");
   if (!b) return;
   const ids = (b.getAttribute("data-ids") || "").split(",").map(function(x){ return parseInt(x, 10); }).filter(function(x){ return !isNaN(x); });
