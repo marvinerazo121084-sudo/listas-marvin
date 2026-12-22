@@ -17,7 +17,8 @@
   body { background:#0f1420; color:#e8ecf3; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:1.4; padding-bottom:40px; }
   body::before { content:""; position:fixed; left:50%; top:54%; transform:translate(-50%, -50%); width:min(92vw, 600px); height:290px; background:url("logo.png") center / contain no-repeat; opacity:.09; pointer-events:none; z-index:5; }
   main, .report-bar, #reportPanel { position:relative; z-index:1; }
-  header { position:sticky; top:0; z-index:10; background:#151b2c; border-bottom:1px solid #2a3350; padding:12px 14px calc(10px + env(safe-area-inset-top, 0px)); padding-top:calc(10px + env(safe-area-inset-top, 0px)); }
+  header { position:sticky; top:0; z-index:10; background:#151b2c; border-bottom:1px solid #2a3350; padding:12px 14px calc(10px + env(safe-area-inset-top, 0px)); padding-top:calc(10px + env(safe-area-inset-top, 0px)); transition:transform .25s ease; }
+  header.hide { transform:translateY(-100%); }
   header h1 { margin:0 0 8px 0; font-size:20px; font-weight:700; }
   header .sub { color:#9aa7c2; font-size:13px; margin-bottom:10px; }
   select#filter, select#listPick { width:100%; min-height:52px; font-size:18px; padding:10px; border-radius:10px; border:1px solid #3a4566; background:#0f1420; color:#e8ecf3; }
@@ -734,6 +735,17 @@ document.getElementById("listPick").addEventListener("change", function(){
 syncHeader();
 updateMedioUI();
 render();
+
+/* Hide the header (date + first buttons) while scrolling down the list;
+   it slides back as soon as the user scrolls up. */
+let lastScrollY = window.scrollY || 0;
+window.addEventListener("scroll", function(){
+  const y = window.scrollY || 0;
+  const h = document.querySelector("header");
+  if (y > 120 && y > lastScrollY + 4) h.classList.add("hide");
+  else if (y < lastScrollY - 4 || y <= 120) h.classList.remove("hide");
+  lastScrollY = y;
+}, { passive:true });
 </script>
 
 <script>
