@@ -484,20 +484,23 @@ function unitStatus(unit){
   return "pendiente";
 }
 
-/* ===== Reports ===== */
-function buildReport(includePending){
+/* ===== Reports =====
+   Marvin's rule (2026-12-23): BOTH reports (mid-shift and final) include ONLY
+   ports with a real result — a pass or a fail line, or else a reburn or a
+   polarity mark. Untouched ports (only the file's diagnosis note) and the
+   final report's old "Pending" lines never appear. */
+function buildReport(){
   const out = [];
   SEED.forEach(function(p){
-    const n = (getNote(p) || "").trim();
-    const ru = ruOf(p);
-    if (!n){
-      /* Final report only: ports never worked (Pending, no note) are listed
-         so it is clear what was left pending. Mid-shift omits them. */
-      if (includePending && statusOf(p) === "pendiente")
-        out.push(rackOf(p) + " " + ru + " " + p.port + " f" + p.failedFibers + " HL\nPending ❌");
-      return;
-    }
-    out.push(rackOf(p) + " " + ru + " " + p.port + " f" + p.failedFibers + " HL\n" + n);
+    const work = noteLines(getNote(p) || "").filter(function(l){
+      return l === PASS_R || l === PASS_D
+        || l.indexOf("Failed") === 0
+        || l.indexOf("Need reburn in ") === 0
+        || l.indexOf("Polarity") === 0
+        || l.indexOf("Broken fiber") === 0;
+    });
+    if (!work.length) return;
+    out.push(rackOf(p) + " " + ruOf(p) + " " + p.port + " f" + p.failedFibers + " HL\n" + work.join("\n"));
   });
   return out.join("\n\n");
 }
@@ -528,7 +531,7 @@ document.getElementById("btnMedio").addEventListener("click", function(){
 });
 document.getElementById("btnFinal").addEventListener("click", function(){
   if (!store.medio.entregado) return;
-  showReport("Final Report — full day", buildReport(true));
+  showReport("Final Report — full day", buildReport());
 });
 document.getElementById("btnNewDay").addEventListener("click", function(){
   store.medio = { entregado:false, hora:"" };
