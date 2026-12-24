@@ -101,6 +101,7 @@
   <div class="row">
     <button id="btnMedio" class="btn-report">Mid-Shift Report</button>
     <button id="btnFinal" class="btn-final" disabled>Final Report</button>
+    <button id="btnReburns" class="btn-report">Reburns</button>
   </div>
   <div class="row">
     <span id="medioStatus">Mid-shift: not delivered yet</span>
@@ -504,6 +505,20 @@ function buildReport(){
   });
   return out.join("\n\n");
 }
+/* Reburns-only list (Marvin's order 2026-12-24): every port with a reburn
+   mark, with its passed line too when the reburn was already done. */
+function buildReburnReport(){
+  const out = [];
+  SEED.forEach(function(p){
+    const note = getNote(p) || "";
+    const rb = reburnInfo(note);
+    if (rb.idx < 0) return;
+    const lines = [rb.line];
+    if (noteLines(note).indexOf(PASS_R) >= 0) lines.push(PASS_R);
+    out.push(rackOf(p) + " " + ruOf(p) + " " + p.port + " f" + p.failedFibers + " HL\n" + lines.join("\n"));
+  });
+  return out.join("\n\n");
+}
 function showReport(title, text){
   document.getElementById("reportTitle").textContent = title;
   const ta = document.getElementById("reportText");
@@ -532,6 +547,9 @@ document.getElementById("btnMedio").addEventListener("click", function(){
 document.getElementById("btnFinal").addEventListener("click", function(){
   if (!store.medio.entregado) return;
   showReport("Final Report — full day", buildReport());
+});
+document.getElementById("btnReburns").addEventListener("click", function(){
+  showReport("Reburns", buildReburnReport());
 });
 document.getElementById("btnNewDay").addEventListener("click", function(){
   store.medio = { entregado:false, hora:"" };
