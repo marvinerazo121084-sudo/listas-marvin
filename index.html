@@ -17,20 +17,20 @@
   body { background:#182238; color:#e8ecf3; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:1.4; padding-bottom:40px; }
   body::before { content:""; position:fixed; left:50%; top:54%; transform:translate(-50%, -50%); width:min(92vw, 600px); height:290px; background:url("logo.png") center / contain no-repeat; opacity:.20; pointer-events:none; z-index:5; }
   main, .report-bar, #reportPanel { position:relative; z-index:1; }
-  header { position:sticky; top:0; z-index:10; background:#1f2a47; border-bottom:1px solid #3a4a75; padding:12px 14px calc(10px + env(safe-area-inset-top, 0px)); padding-top:calc(10px + env(safe-area-inset-top, 0px)); transition:transform .25s ease; }
+  header { position:sticky; top:0; z-index:10; background:#1f2a47; border-bottom:1px solid #3a4a75; padding:10px 14px calc(8px + env(safe-area-inset-top, 0px)); padding-top:calc(8px + env(safe-area-inset-top, 0px)); transition:transform .25s ease; }
   header.hide { transform:translateY(-100%); }
-  header h1 { margin:0 0 8px 0; font-size:20px; font-weight:700; }
-  header .sub { color:#9aa7c2; font-size:13px; margin-bottom:10px; }
-  select#filter, select#listPick, select#rackSel, select#failSel { width:100%; min-height:52px; font-size:18px; padding:10px; border-radius:10px; border:1px solid #3a4566; background:#182238; color:#e8ecf3; }
-  input#datePick { width:100%; min-height:52px; font-size:18px; padding:10px; border-radius:10px; border:1px solid #3a4566; background:#182238; color:#e8ecf3; color-scheme:dark; margin-bottom:10px; }
-  select#listPick { margin-bottom:10px; }
+  header h1 { margin:0 0 6px 0; font-size:20px; font-weight:700; }
+  header .sub { color:#9aa7c2; font-size:13px; margin-bottom:8px; }
+  select#filter, select#listPick, select#rackSel, select#failSel { width:100%; min-height:46px; font-size:16px; padding:8px; border-radius:10px; border:1px solid #3a4566; background:#182238; color:#e8ecf3; }
+  input#datePick { width:100%; min-height:46px; font-size:16px; padding:8px; border-radius:10px; border:1px solid #3a4566; background:#182238; color:#e8ecf3; color-scheme:dark; margin-bottom:8px; }
+  select#listPick { margin-bottom:8px; }
   .cal-label { display:block; color:#9aa7c2; font-size:13px; margin-bottom:6px; }
   #noListMsg { color:#fca5a5; font-size:16px; font-weight:600; margin:10px 0 4px 0; }
-  .dir-row { display:flex; gap:10px; margin-top:10px; }
+  .dir-row { display:flex; gap:8px; margin-top:8px; }
   .dir-row button { flex:1; font-weight:700; }
-  .report-bar { background:#1f2a47; border-bottom:1px solid #3a4a75; padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
-  .report-bar .row { display:flex; gap:10px; flex-wrap:wrap; }
-  button { font-family:inherit; cursor:pointer; border-radius:10px; border:1px solid #3a4566; background:#1d2740; color:#e8ecf3; font-size:16px; min-height:52px; padding:10px 14px; }
+  .report-bar { background:#1f2a47; border-bottom:1px solid #3a4a75; padding:10px 14px; display:flex; flex-direction:column; gap:8px; }
+  .report-bar .row { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font-family:inherit; cursor:pointer; border-radius:10px; border:1px solid #3a4566; background:#1d2740; color:#e8ecf3; font-size:15px; min-height:46px; padding:8px 10px; }
   button:active { filter:brightness(1.25); }
   button.on { background:#14532d; border-color:#22c55e; color:#dcfce7; font-weight:700; }
   button.on-amber { background:#92400e; border-color:#f59e0b; color:#fff7ed; font-weight:700; }
@@ -39,14 +39,14 @@
   button:disabled { opacity:.38; cursor:not-allowed; }
   .btn-report { flex:1; font-weight:700; background:#1e3a8a; border-color:#3b82f6; }
   .btn-final { flex:1; font-weight:700; background:#4c1d95; border-color:#8b5cf6; }
-  .btn-newday { background:#262d47; font-size:14px; min-height:44px; }
+  .btn-newday { background:#262d47; font-size:14px; min-height:40px; }
   #medioStatus { font-size:14px; color:#9aa7c2; }
   #medioStatus b { color:#4ade80; }
   #reportPanel { display:none; background:#0b0f1a; border:1px solid #3a4566; border-radius:10px; padding:10px; margin:0 14px 14px 14px; }
   #reportPanel h2 { font-size:16px; margin:4px 0 8px 0; }
   #reportText { width:100%; min-height:260px; background:#182238; color:#e8ecf3; border:1px solid #3a4566; border-radius:8px; font-family:ui-monospace, Menlo, Consolas, monospace; font-size:14px; padding:10px; }
   #copyMsg { font-size:14px; color:#4ade80; min-height:20px; margin-top:6px; }
-  main { padding:12px 14px; display:flex; flex-direction:column; gap:14px; }
+  main { padding:10px 14px; display:flex; flex-direction:column; gap:12px; }
   .card { background:#24304f; border:1px solid #3a4a75; border-radius:14px; padding:14px; }
   .card .top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
   .port { font-size:22px; font-weight:800; letter-spacing:.3px; }
@@ -61,10 +61,10 @@
   .meta b { color:#cbd5e1; font-weight:600; }
   .note-view { background:#141d33; border:1px solid #3a4a75; border-radius:8px; padding:10px; margin-top:10px; font-size:15px; white-space:pre-wrap; word-break:break-word; min-height:24px; }
   .note-view.empty { color:#64748b; font-style:italic; }
-  .btns { display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; margin-top:12px; }
-  .btns button { grid-column:span 3; min-height:46px; font-size:14px; font-weight:700; padding:8px 6px; border-radius:12px; background:#2e3c63; border:1px solid #4a5f96; color:#e8ecf3; letter-spacing:.2px; }
+  .btns { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-top:10px; }
+  .btns button { grid-column:span 3; min-height:40px; font-size:13px; font-weight:700; padding:6px 4px; border-radius:12px; background:#2e3c63; border:1px solid #4a5f96; color:#e8ecf3; letter-spacing:.2px; }
   .btns button:active { transform:scale(.98); }
-  .btns button.trio { grid-column:span 2; font-size:12.5px; }
+  .btns button.trio { grid-column:span 2; font-size:11.5px; }
   .btns button.on { background:#14532d; border-color:#22c55e; color:#dcfce7; }
   .btns button.on-amber { background:#92400e; border-color:#f59e0b; color:#fff7ed; }
   .btns button.on-red { background:#b91c1c; border-color:#ef4444; color:#ffffff; }
