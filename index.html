@@ -87,6 +87,7 @@
     <option value="ALL">All</option>
   </select>
   <select id="rackSel" aria-label="Filter by rack" style="display:none"></select>
+  <select id="failSel" aria-label="Filter by failure type" style="display:none"></select>
   <div class="dir-row">
     <button id="btnDirAB">A-B</button>
     <button id="btnDirBA">B-A</button>
@@ -589,6 +590,25 @@ function setRackFilter(v){
   rackFilter = v;
   render();
 }
+let failFilter = "ALL";
+function setFailFilter(v){
+  failFilter = v;
+  render();
+}
+function buildFailFilter(){
+  const sel = document.getElementById("failSel");
+  const types = [];
+  SEED.forEach(function(p){
+    (p.failureType || "").split(" + ").forEach(function(t){
+      if (t && types.indexOf(t) < 0) types.push(t);
+    });
+  });
+  types.sort();
+  if (types.indexOf(failFilter) < 0) failFilter = "ALL";
+  sel.style.display = types.length > 1 ? "" : "none";
+  sel.innerHTML = '<option value="ALL">All failures</option>' + types.map(function(t){ return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join("");
+  sel.value = failFilter;
+}
 function buildRackFilter(){
   const sel = document.getElementById("rackSel");
   const racks = [];
@@ -613,7 +633,7 @@ function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace
 const listEl = document.getElementById("list");
 function render(){
   const f = document.getElementById("filter").value;
-  const ports = SEED.filter(function(p){ return (f === "ALL" || ruOf(p) === f) && (dirFilter === "ALL" || p.direction === dirFilter) && (pathFilter === "ALL" || (p.path || "A") === pathFilter) && (rackFilter === "ALL" || rackOf(p) === rackFilter); });
+  const ports = SEED.filter(function(p){ return (f === "ALL" || ruOf(p) === f) && (dirFilter === "ALL" || p.direction === dirFilter) && (pathFilter === "ALL" || (p.path || "A") === pathFilter) && (rackFilter === "ALL" || rackOf(p) === rackFilter) && (failFilter === "ALL" || (p.failureType || "").split(" + ").indexOf(failFilter) >= 0); });
   /* With no direction filter selected, the two directions of the same port
      are unified into a single card so the list is not doubled. */
   let units;
@@ -738,6 +758,9 @@ document.getElementById("btnPathAll").addEventListener("click", function(){ setP
 document.getElementById("rackSel").addEventListener("change", function(){
   setRackFilter(this.value);
 });
+document.getElementById("failSel").addEventListener("change", function(){
+  setFailFilter(this.value);
+});
 document.getElementById("btnPathA").addEventListener("click", function(){ setPathFilter("A"); });
 document.getElementById("btnPathB").addEventListener("click", function(){ setPathFilter("B"); });
 
@@ -765,6 +788,7 @@ function syncHeader(){
   SEED.forEach(function(p){ const v = p.path || "A"; if (paths.indexOf(v) < 0) paths.push(v); });
   document.getElementById("pathRow").style.display = paths.length > 1 ? "" : "none";
   buildRackFilter();
+  buildFailFilter();
   buildRuFilter();
 }
 function setActiveList(list){
@@ -772,6 +796,7 @@ function setActiveList(list){
   dirFilter = "ALL";
   pathFilter = "ALL";
   rackFilter = "ALL";
+  failFilter = "ALL";
   store = stateFor(list.id);
   rebuildById();
   save();
